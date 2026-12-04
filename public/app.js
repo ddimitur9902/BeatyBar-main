@@ -1,0 +1,399 @@
+(function () {
+  'use strict';
+  var LANG = document.body.getAttribute('data-lang') === 'en' ? 'en' : 'bg';
+  var TXT = {
+    bg: {
+      s1: 'Услуга', s2: 'Специалист', s3: 'Ден и час', s4: 'Вашите данни',
+      pick: '— Изберете услуга —', any: 'Първата свободна', anyHint: 'Автоматично ще изберем свободен специалист.',
+      pickDate: 'Изберете ден от календара.', noSlots: 'Няма свободни часове за този ден.', loading: 'Зареждане…',
+      pickService: 'Първо изберете услуга.', pickTime: 'Изберете ден и час.',
+      name: 'Име и фамилия', phone: 'Телефон', email: 'Имейл', note: 'Бележка (по желание)',
+      consent: 'Съгласен/а съм личните ми данни да бъдат обработвани за целите на записването. ',
+      privacy: 'Политика за поверителност', book: 'Потвърди записването', booking: 'Изпращане…',
+      sumService: 'Услуга', sumStaff: 'Специалист', sumWhen: 'Дата и час', sumPrice: 'Цена', min: 'мин.', free: 'Безплатно',
+      doneTitle: 'Часът е записан!', doneText: 'Изпратихме потвърждение на имейла ви. Ако не го виждате, проверете в „Спам“.',
+      another: 'Запиши друг час', at: 'в',
+      e_slot_taken: 'Този час току-що беше зает. Моля, изберете друг.',
+      e_invalid_name: 'Моля, въведете име.', e_invalid_phone: 'Невалиден телефонен номер.', e_invalid_email: 'Невалиден имейл адрес.',
+      e_consent_required: 'Необходимо е съгласие за обработка на данните.', e_too_many: 'Твърде много опити. Опитайте по-късно.',
+      e_generic: 'Възникна грешка. Опитайте отново или се обадете в салона.',
+      prev: 'Предишен месец', next: 'Следващ месец', min2: 'мин.', book2: 'Запиши', free2: 'Безплатно',
+      search: 'Търсене на процедура…', add: 'Добави', added: 'Избрана', remove: 'Премахни', addMore: '+ Добави още процедура', none: 'Все още не сте избрали процедура.', total: 'Общо', cont: 'Продължи', proc1: 'процедура', procN: 'процедури', morning: 'Сутрин', afternoon: 'Следобед', evening: 'Вечер', anyName: 'Първа свободна', hours: 'ч.', noResults: 'Няма намерени процедури. Опитайте с друга дума.',
+    },
+    en: {
+      s1: 'Service', s2: 'Specialist', s3: 'Day & time', s4: 'Your details',
+      pick: '— Choose a service —', any: 'First available', anyHint: 'We will automatically pick an available specialist.',
+      pickDate: 'Choose a day from the calendar.', noSlots: 'No free times on this day.', loading: 'Loading…',
+      pickService: 'Choose a service first.', pickTime: 'Choose a day and time.',
+      name: 'Full name', phone: 'Phone', email: 'Email', note: 'Note (optional)',
+      consent: 'I agree to my personal data being processed for the purpose of this booking. ',
+      privacy: 'Privacy policy', book: 'Confirm booking', booking: 'Sending…',
+      sumService: 'Service', sumStaff: 'Specialist', sumWhen: 'Date & time', sumPrice: 'Price', min: 'min', free: 'Free',
+      doneTitle: 'Appointment booked!', doneText: 'We sent a confirmation to your email. If you cannot see it, check your spam folder.',
+      another: 'Book another', at: 'at',
+      e_slot_taken: 'That time was just taken. Please choose another.',
+      e_invalid_name: 'Please enter your name.', e_invalid_phone: 'Invalid phone number.', e_invalid_email: 'Invalid email address.',
+      e_consent_required: 'Consent to data processing is required.', e_too_many: 'Too many attempts. Please try later.',
+      e_generic: 'Something went wrong. Please try again or call the salon.',
+      prev: 'Previous month', next: 'Next month', min2: 'min', book2: 'Book', free2: 'Free',
+      search: 'Search treatments…', add: 'Add', added: 'Added', remove: 'Remove', addMore: '+ Add another treatment', none: 'No treatment selected yet.', total: 'Total', cont: 'Continue', proc1: 'treatment', procN: 'treatments', morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', anyName: 'First available', hours: 'h', noResults: 'No treatments found. Try another word.',
+    },
+  }[LANG];
+  var PREFIX = LANG === 'en' ? '/en' : '';
+
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === 'class') el.className = v;
+      else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+      else if (k === 'text') el.textContent = v;
+      else el.setAttribute(k, v === true ? '' : v);
+    });
+    for (var i = 2; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (c === null || c === undefined || c === false) continue;
+      el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    }
+    return el;
+  }
+  function money(p) { return p ? p + ' €' : TXT.free; }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function fmtDate(date) {
+    var p = date.split('-').map(Number);
+    return new Intl.DateTimeFormat(LANG === 'en' ? 'en-GB' : 'bg-BG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+      .format(new Date(Date.UTC(p[0], p[1] - 1, p[2])));
+  }
+  function getJson(url) { return fetch(url).then(function (r) { return r.json(); }); }
+
+  var CFG = null;
+  var state = {
+    serviceIds: [], staff: 'any', month: null, date: '', time: '', slots: null, days: null,
+    form: { name: '', phone: '', email: '', note: '', consent: false }, error: '', busy: false, done: null,
+  };
+  var root = document.getElementById('booking-root');
+  var svcRoot = document.getElementById('services-root');
+
+  function svc(id) { return CFG.services.filter(function (s) { return s.id === id; })[0]; }
+  function staffName(id) {
+    if (id === 'any') return TXT.any;
+    return CFG.staff.filter(function (s) { return s.id === id; })[0].name[LANG];
+  }
+
+  /* ---------- списък с услуги ---------- */
+  function serviceRow(s) {
+    var on = state.serviceIds.indexOf(s.id) !== -1;
+    return h('div', { class: 'svc' + (on ? ' picked' : '') },
+      h('span', { class: 'svc-name', text: s.name[LANG] }),
+      h('span', { class: 'svc-meta', text: s.dur + ' ' + TXT.min }),
+      h('span', { class: 'svc-price', text: money(s.price) }),
+      h('button', { class: 'btn btn-small' + (on ? ' is-on' : ''), type: 'button', 'aria-pressed': String(on), 'aria-label': (on ? TXT.added : TXT.add) + ': ' + s.name[LANG], onclick: function () { pickFromList(s.id); } }, on ? '✓ ' + TXT.added : TXT.book2));
+  }
+  var paintServices = function () {};
+  function renderServices() {
+    svcRoot.textContent = '';
+    var cur = CFG.categories[0].id;
+    var query = '';
+    var tabs = h('div', { class: 'tabs', role: 'group', 'aria-label': TXT.s1 });
+    var search = h('input', { type: 'search', class: 'svc-search', placeholder: TXT.search, 'aria-label': TXT.search, autocomplete: 'off' });
+    var list = h('div', { class: 'svc-list', 'aria-live': 'polite' });
+    function norm(t) { return String(t).toLowerCase(); }
+    function paint() {
+      tabs.textContent = '';
+      CFG.categories.forEach(function (cat) {
+        var n = CFG.services.filter(function (s) { return s.cat === cat.id; }).length;
+        tabs.appendChild(h('button', {
+          class: 'tab', type: 'button', 'aria-pressed': String(!query && cat.id === cur),
+          onclick: function () { cur = cat.id; query = ''; search.value = ''; paint(); },
+        }, cat.name[LANG], h('span', { class: 'tab-n', text: String(n) })));
+      });
+      list.textContent = '';
+      var cats = query ? CFG.categories : CFG.categories.filter(function (c) { return c.id === cur; });
+      var shown = 0;
+      cats.forEach(function (cat) {
+        var items = CFG.services.filter(function (s) {
+          return s.cat === cat.id && (!query || norm(s.name[LANG]).indexOf(query) !== -1);
+        });
+        if (!items.length) return;
+        shown += items.length;
+        var box = h('div', { class: 'cat' });
+        if (query) box.appendChild(h('h3', { text: cat.name[LANG] }));
+        items.forEach(function (s) { box.appendChild(serviceRow(s)); });
+        list.appendChild(box);
+      });
+      if (!shown) list.appendChild(h('p', { class: 'hint', text: TXT.noResults }));
+    }
+    search.addEventListener('input', function () { query = norm(search.value.trim()); paint(); });
+    svcRoot.appendChild(h('div', { class: 'svc-tools' }, tabs, search));
+    svcRoot.appendChild(list);
+    paintServices = paint;
+    paint();
+  }
+
+  /* ---------- логика ---------- */
+  function monthOf(dateStr) { return dateStr.slice(0, 7); }
+  function todayMonth() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+  function shiftMonth(m, delta) {
+    var p = m.split('-').map(Number);
+    var d = new Date(p[0], p[1] - 1 + delta, 1);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1);
+  }
+  function maxMonth() {
+    var d = new Date(); d.setDate(d.getDate() + CFG.maxDaysAhead);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1);
+  }
+  function resetPick() { state.date = ''; state.time = ''; state.slots = null; state.error = ''; state.month = state.month || todayMonth(); }
+  function toggleService(id) {
+    var i = state.serviceIds.indexOf(id);
+    if (i === -1) { if (state.serviceIds.length >= 6) return; state.serviceIds.push(id); } else state.serviceIds.splice(i, 1);
+    resetPick(); loadDays(); render(); paintServices(); paintBar();
+  }
+  function pickFromList(id) {
+    if (state.serviceIds.indexOf(id) === -1) {
+      if (state.serviceIds.length >= 6) state.serviceIds.pop();
+      state.serviceIds.push(id); resetPick(); loadDays(); render(); paintServices(); paintBar();
+    }
+    autoScroll = true; setTimeout(function () { autoScroll = false; }, 1500);
+    document.getElementById('book').scrollIntoView({ behavior: 'smooth' });
+  }
+  var autoScroll = false;
+  function svcKey() { return state.serviceIds.join(','); }
+  function totals() {
+    var dur = 0, price = 0;
+    state.serviceIds.forEach(function (id) { var x = svc(id); dur += x.dur; price += x.price || 0; });
+    return { dur: dur, price: price, n: state.serviceIds.length };
+  }
+  function fmtDur(m) { var hh = Math.floor(m / 60), mm = m % 60; return hh ? hh + ' ' + TXT.hours + (mm ? ' ' + mm + ' ' + TXT.min : '') : mm + ' ' + TXT.min; }
+  function loadDays() {
+    if (!state.serviceIds.length) return;
+    state.days = null;
+    var key = svcKey() + '|' + state.staff + '|' + state.month;
+    getJson('/api/days?services=' + encodeURIComponent(svcKey()) + '&staff=' + state.staff + '&month=' + state.month)
+      .then(function (r) {
+        if (key !== svcKey() + '|' + state.staff + '|' + state.month) return;
+        state.days = r.days || {}; render();
+      }).catch(function () { state.days = {}; render(); });
+  }
+  function loadSlots() {
+    state.slots = null; render();
+    var key = svcKey() + '|' + state.staff + '|' + state.date;
+    getJson('/api/availability?services=' + encodeURIComponent(svcKey()) + '&date=' + state.date + '&staff=' + state.staff)
+      .then(function (r) {
+        if (key !== svcKey() + '|' + state.staff + '|' + state.date) return;
+        state.slots = r.slots || []; render();
+      }).catch(function () { state.slots = []; render(); });
+  }
+
+  /* ---------- изглед ---------- */
+  function stepTitle(n, text) { return h('h3', { class: 'step-title' }, h('span', { class: 'step-num', text: String(n) }), text); }
+
+  function serviceStep() {
+    var sel = h('select', { id: 'f-service', 'aria-label': TXT.addMore, onchange: function (e) { if (e.target.value) toggleService(e.target.value); } },
+      h('option', { value: '', text: state.serviceIds.length ? TXT.addMore : TXT.pick }));
+    CFG.categories.forEach(function (cat) {
+      var og = h('optgroup', { label: cat.name[LANG] });
+      CFG.services.filter(function (x) { return x.cat === cat.id && state.serviceIds.indexOf(x.id) === -1; }).forEach(function (x) {
+        og.appendChild(h('option', { value: x.id, text: x.name[LANG] + ' · ' + x.dur + ' ' + TXT.min + ' · ' + money(x.price) }));
+      });
+      sel.appendChild(og);
+    });
+    var picked = h('ul', { class: 'picked-list' });
+    state.serviceIds.forEach(function (id) {
+      var x = svc(id);
+      picked.appendChild(h('li', null,
+        h('span', { class: 'pk-name', text: x.name[LANG] }),
+        h('span', { class: 'pk-meta', text: x.dur + ' ' + TXT.min + ' · ' + money(x.price) }),
+        h('button', { type: 'button', class: 'pk-x', 'aria-label': TXT.remove + ': ' + x.name[LANG], onclick: function () { toggleService(id); } }, '×')));
+    });
+    var t = totals();
+    return h('div', { class: 'step' }, stepTitle(1, TXT.s1),
+      state.serviceIds.length ? picked : h('p', { class: 'hint', text: TXT.none }),
+      state.serviceIds.length > 1 ? h('p', { class: 'pk-total' }, TXT.total + ': ', h('b', { text: fmtDur(t.dur) + ' · ' + money(t.price) })) : null,
+      state.serviceIds.length < 6 ? sel : null);
+  }
+
+  function avatar(p) {
+    var wrap = h('span', { class: 'avatar' + (p.id === 'any' ? ' avatar-any' : '') });
+    if (p.id === 'any') { wrap.appendChild(h('span', { class: 'av-mono', 'aria-hidden': 'true', text: '✦' })); return wrap; }
+    wrap.appendChild(h('span', { class: 'av-mono', 'aria-hidden': 'true', text: p.name[LANG].charAt(0) }));
+    var img = h('img', { src: '/img/staff/' + p.id + '.jpg', alt: '', loading: 'lazy', width: '64', height: '64' });
+    img.addEventListener('error', function () { img.remove(); });
+    wrap.appendChild(img);
+    return wrap;
+  }
+  function staffStep() {
+    var list = h('div', { class: 'staff-list' });
+    [{ id: 'any' }].concat(CFG.staff).forEach(function (p) {
+      var on = state.staff === p.id;
+      list.appendChild(h('button', {
+        class: 'person', type: 'button', 'aria-pressed': String(on),
+        onclick: function () { state.staff = p.id; state.date = ''; state.time = ''; state.slots = null; loadDays(); render(); },
+      }, avatar(p), h('span', { class: 'person-name', text: p.id === 'any' ? TXT.anyName : staffName(p.id) }), on ? h('span', { class: 'person-check', 'aria-hidden': 'true', text: '✓' }) : null));
+    });
+    return h('div', { class: 'step' + (state.serviceIds.length ? '' : ' locked') }, stepTitle(2, TXT.s2), list,
+      state.staff === 'any' ? h('p', { class: 'chosen', text: TXT.anyHint }) : null);
+  }
+
+  function calendar() {
+    var p = state.month.split('-').map(Number);
+    var first = new Date(Date.UTC(p[0], p[1] - 1, 1));
+    var offset = (first.getUTCDay() + 6) % 7; // понеделник първи
+    var daysInMonth = new Date(Date.UTC(p[0], p[1], 0)).getUTCDate();
+    var monthName = new Intl.DateTimeFormat(LANG === 'en' ? 'en-GB' : 'bg-BG', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(first);
+    var dows = [];
+    for (var i = 0; i < 7; i++) dows.push(new Intl.DateTimeFormat(LANG === 'en' ? 'en-GB' : 'bg-BG', { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, 1 + i))));
+    var grid = h('div', { class: 'cal-grid', role: 'group', 'aria-label': monthName });
+    dows.forEach(function (d) { grid.appendChild(h('div', { class: 'cal-dow', text: d })); });
+    for (var b = 0; b < offset; b++) grid.appendChild(h('div'));
+    for (var d = 1; d <= daysInMonth; d++) {
+      (function (day) {
+        var ds = state.month + '-' + pad(day);
+        var free = state.days && state.days[ds];
+        grid.appendChild(h('button', {
+          class: 'cal-day' + (free ? ' free' : ''), type: 'button', disabled: !free,
+          'aria-pressed': String(state.date === ds), 'aria-label': fmtDate(ds),
+          onclick: function () { state.date = ds; state.time = ''; loadSlots(); },
+        }, String(day)));
+      })(d);
+    }
+    return h('div', null,
+      h('div', { class: 'cal-head' },
+        h('button', { class: 'cal-nav', type: 'button', 'aria-label': TXT.prev, disabled: state.month <= todayMonth(), onclick: function () { state.month = shiftMonth(state.month, -1); loadDays(); render(); } }, '‹'),
+        h('strong', { text: monthName }),
+        h('button', { class: 'cal-nav', type: 'button', 'aria-label': TXT.next, disabled: state.month >= maxMonth(), onclick: function () { state.month = shiftMonth(state.month, 1); loadDays(); render(); } }, '›')),
+      grid);
+  }
+
+  function slotsPanel() {
+    if (!state.date) return h('p', { class: 'hint', text: TXT.pickDate });
+    if (state.slots === null) return h('p', { class: 'hint', text: TXT.loading });
+    if (!state.slots.length) return h('p', { class: 'hint', text: TXT.noSlots });
+    var wrap = h('div', null, h('p', { class: 'hint', text: fmtDate(state.date) }));
+    var groups = [[TXT.morning, 0, 720], [TXT.afternoon, 720, 1020], [TXT.evening, 1020, 1440]];
+    groups.forEach(function (g) {
+      var items = state.slots.filter(function (x) { var m = parseInt(x.time.slice(0, 2), 10) * 60 + parseInt(x.time.slice(3), 10); return m >= g[1] && m < g[2]; });
+      if (!items.length) return;
+      var box = h('div', { class: 'slots', role: 'group', 'aria-label': g[0] });
+      items.forEach(function (sl) {
+        box.appendChild(h('button', { class: 'slot', type: 'button', 'aria-pressed': String(state.time === sl.time), onclick: function () { state.time = sl.time; render(); setTimeout(function () { var el = document.getElementById('f-name'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 50); } }, sl.time));
+      });
+      wrap.appendChild(h('p', { class: 'slot-group', text: g[0] }));
+      wrap.appendChild(box);
+    });
+    return wrap;
+  }
+
+  function dateStep() {
+    var locked = !state.serviceIds.length;
+    return h('div', { class: 'step' + (locked ? ' locked' : '') }, stepTitle(3, TXT.s3),
+      locked ? h('p', { class: 'hint', text: TXT.pickService }) :
+        h('div', { class: 'cal-wrap' }, calendar(), h('div', { 'aria-live': 'polite' }, slotsPanel())));
+  }
+
+  function field(id, label, type, key, extra) {
+    var input = type === 'textarea' ? h('textarea', { id: id, maxlength: '500' }) : h('input', Object.assign({ id: id, type: type, required: true }, extra || {}));
+    input.value = state.form[key];
+    input.addEventListener('input', function () { state.form[key] = input.value; });
+    return h('div', { class: 'field' }, h('label', { for: id, text: label }), input);
+  }
+
+  function detailsStep() {
+    var ready = state.serviceIds.length && state.date && state.time;
+    var step = h('div', { class: 'step' + (ready ? '' : ' locked') }, stepTitle(4, TXT.s4));
+    if (!ready) { step.appendChild(h('p', { class: 'hint', text: TXT.pickTime })); return step; }
+    var t = totals();
+    var staffLabel = staffName(state.staff);
+    var form = h('form', { novalidate: true, onsubmit: submit });
+    form.appendChild(h('dl', { class: 'summary' },
+      h('div', null, h('dt', { text: TXT.sumService }), h('dd', { text: state.serviceIds.map(function (id) { return svc(id).name[LANG]; }).join(' + ') })),
+      h('div', null, h('dt', { text: TXT.sumStaff }), h('dd', { text: staffLabel })),
+      h('div', null, h('dt', { text: TXT.sumWhen }), h('dd', { text: fmtDate(state.date) + ', ' + state.time })),
+      h('div', null, h('dt', { text: TXT.sumPrice }), h('dd', { text: money(t.price) + ' · ' + fmtDur(t.dur) }))));
+    form.appendChild(field('f-name', TXT.name, 'text', 'name', { autocomplete: 'name', maxlength: '80' }));
+    form.appendChild(h('div', { class: 'field-row' },
+      field('f-phone', TXT.phone, 'tel', 'phone', { autocomplete: 'tel', inputmode: 'tel' }),
+      field('f-email', TXT.email, 'email', 'email', { autocomplete: 'email' })));
+    var note = field('f-note', TXT.note, 'textarea', 'note'); form.appendChild(note);
+    form.appendChild(h('div', { class: 'hp', 'aria-hidden': 'true' }, h('label', { for: 'f-web', text: 'Website' }), h('input', { id: 'f-web', name: 'website', type: 'text', tabindex: '-1', autocomplete: 'off' })));
+    var cb = h('input', { type: 'checkbox', id: 'f-consent' });
+    cb.checked = state.form.consent;
+    cb.addEventListener('change', function () { state.form.consent = cb.checked; });
+    form.appendChild(h('div', { class: 'field' }, h('label', { class: 'consent', for: 'f-consent' }, cb,
+      h('span', null, TXT.consent, h('a', { href: PREFIX + '/privacy.html', target: '_blank', rel: 'noopener', text: TXT.privacy })))));
+    if (state.error) form.appendChild(h('p', { class: 'msg msg-err', role: 'alert', text: state.error }));
+    form.appendChild(h('button', { class: 'btn', type: 'submit', disabled: state.busy }, state.busy ? TXT.booking : TXT.book));
+    step.appendChild(form);
+    return step;
+  }
+
+  function doneView() {
+    var b = state.done;
+    return h('div', { class: 'done' },
+      h('h3', { text: TXT.doneTitle }),
+      h('p', { text: TXT.doneText }),
+      h('dl', { class: 'summary' },
+        h('div', null, h('dt', { text: TXT.sumService }), h('dd', { text: b.service })),
+        h('div', null, h('dt', { text: TXT.sumStaff }), h('dd', { text: b.staff })),
+        h('div', null, h('dt', { text: TXT.sumWhen }), h('dd', { text: fmtDate(b.date) + ', ' + b.time })),
+        h('div', null, h('dt', { text: TXT.sumPrice }), h('dd', { text: b.price === '—' ? TXT.free : b.price }))),
+      h('button', { class: 'btn btn-ghost', type: 'button', onclick: function () { state.done = null; state.serviceIds = []; state.date = ''; state.time = ''; state.slots = null; state.form.note = ''; state.form.consent = false; render(); } }, TXT.another));
+  }
+
+  function submit(e) {
+    e.preventDefault();
+    if (state.busy) return;
+    var f = state.form;
+    var hp = document.getElementById('f-web');
+    state.error = ''; state.busy = true; render();
+    fetch('/api/bookings', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        serviceIds: state.serviceIds, staffId: state.staff, date: state.date, time: state.time,
+        name: f.name, phone: f.phone, email: f.email, note: f.note, consent: f.consent, lang: LANG, website: hp ? hp.value : '',
+      }),
+    }).then(function (r) { return r.json().then(function (j) { return { status: r.status, body: j }; }); })
+      .then(function (r) {
+        state.busy = false;
+        if (r.body && r.body.ok && r.body.booking) { state.done = r.body.booking; render(); paintServices(); paintBar(); root.scrollIntoView({ behavior: 'smooth' }); return; }
+        var code = r.body && r.body.error;
+        state.error = TXT['e_' + code] || TXT.e_generic;
+        if (code === 'slot_taken') { state.time = ''; loadSlots(); loadDays(); }
+        render();
+      }).catch(function () { state.busy = false; state.error = TXT.e_generic; render(); });
+  }
+
+  function render() {
+    var scrollY = window.scrollY;
+    root.textContent = '';
+    if (state.done) { root.appendChild(doneView()); return; }
+    root.appendChild(serviceStep());
+    root.appendChild(staffStep());
+    root.appendChild(dateStep());
+    root.appendChild(detailsStep());
+    if (!autoScroll) window.scrollTo(0, scrollY);
+  }
+
+  var bar = h('div', { class: 'sel-bar', id: 'sel-bar', hidden: true });
+  document.body.appendChild(bar);
+  var bookVisible = false;
+  function paintBar() {
+    var t = totals();
+    bar.textContent = '';
+    var show = t.n > 0 && !state.done && !bookVisible;
+    bar.hidden = !show;
+    document.body.classList.toggle('has-sel', show);
+    if (!show) return;
+    bar.appendChild(h('div', { class: 'sel-info' }, h('b', { text: t.n + ' ' + (t.n === 1 ? TXT.proc1 : TXT.procN) }), h('span', { text: fmtDur(t.dur) + ' · ' + money(t.price) })));
+    bar.appendChild(h('a', { class: 'btn', href: '#book' }, TXT.cont + ' →'));
+  }
+  var bk = document.getElementById('book');
+  if (bk && 'IntersectionObserver' in window) new IntersectionObserver(function (en) { bookVisible = en[0].isIntersecting; paintBar(); }, { threshold: 0.1 }).observe(bk);
+
+  getJson('/api/config').then(function (c) {
+    CFG = c; state.month = todayMonth();
+    renderServices(); render();
+  }).catch(function () {
+    root.textContent = TXT.e_generic;
+  });
+})();

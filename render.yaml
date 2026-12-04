@@ -1,0 +1,25 @@
+# Render Blueprint. Persistent disk изисква платен план (starter).
+# Без диск записванията се губят при всяко рестартиране/ново публикуване!
+services:
+  - type: web
+    name: beautybar-varna
+    runtime: node
+    plan: starter
+    buildCommand: node build.js
+    startCommand: node server.js
+    healthCheckPath: /api/config
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: DATA_DIR
+        value: /var/data
+      - key: SITE_URL
+        value: https://beautybar-varna.com
+      - key: ADMIN_PASSWORD
+        sync: false   # задава се ръчно в Render
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false

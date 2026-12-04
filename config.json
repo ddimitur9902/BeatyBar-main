@@ -1,0 +1,32 @@
+{
+  "_note": "ПРЕДПОЛОЖЕНИЯ: работното време, почивките и служителите трябва да се потвърдят от салона.",
+  "salon": {
+    "name": "Beauty Bar Varna",
+    "address": { "bg": "гр. Варна, ул. Воден 19", "en": "19 Voden St., Varna, Bulgaria" },
+    "phone": "+359 894 233 459",
+    "email": "beautybarvarna@gmail.com",
+    "facebook": "https://www.facebook.com/BeautyBarVarna/",
+    "instagram": "https://www.instagram.com/beauty.bar.varna/",
+    "messenger": "https://m.me/BeautyBarVarna"
+  },
+  "timezone": "Europe/Sofia",
+  "slotStepMinutes": 15,
+  "bufferMinutes": 15,
+  "maxDaysAhead": 60,
+  "minLeadMinutes": 120,
+  "staff": [
+    { "id": "zlati", "name": { "bg": "Злати", "en": "Zlati" } },
+    { "id": "dani", "name": { "bg": "Дани", "en": "Dani" } }
+  ],
+  "hours": {
+    "_note": "0 = неделя, 1 = понеделник ... 6 = събота. null = почивен ден",
+    "0": null,
+    "1": ["09:00", "19:00"],
+    "2": ["09:00", "19:00"],
+    "3": ["09:00", "19:00"],
+    "4": ["09:00", "19:00"],
+    "5": ["09:00", "19:00"],
+    "6": ["10:00", "15:00"]
+  },
+  "holidays": []
+}
