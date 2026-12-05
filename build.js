@@ -11,6 +11,8 @@ const path = require('path');
 
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8'));
 const S = config.salon;
+/** публичен адрес на сайта – за картинката при споделяне (SITE_URL=https://... node build.js) */
+const SITE = (process.env.SITE_URL || 'https://beatybar-main.ddimitur9952.workers.dev').replace(/\/+$/, '');
 
 const D = {
   bg: {
@@ -144,6 +146,79 @@ const X = {
     stickyBook: 'Book now', menu: 'Menu', mapShow: 'Show the map', mapNote: 'Loading the map uses OpenStreetMap.', directions: 'Get directions', openNow: 'Open now', closedNow: 'Closed', until: 'until', opensAt: 'opens', galleryTitle: 'Inside the salon', galleryLead: 'A little comfort and atmosphere from Beauty Bar Varna.', mapTitle: 'How to find us',
   },
 };
+const N = {
+  bg: {
+    heroKicker: 'Студио за красота · ул. Воден 19, Варна',
+    heroTitleA: 'Красота, на която', heroTitleB: 'можете да се доверите.',
+    heroText: 'Лице, тяло, мигли, HIFU и лазерна епилация – с внимание към всеки детайл. Посрещаме ви лично, обясняваме всичко и работим, докато резултатът стане видим.',
+    heroCta: 'Запиши час онлайн', callCta: 'Обади се',
+    trust: [['★ 5.0', 'оценки от клиенти'], ['5+ години', 'в грижа за вас'], ['2 специалистки', 'лично внимание'], ['0 €', 'консултация и тест']],
+    nsLabel: 'Следващ свободен час', nsCta: 'Запази го', nsToday: 'Днес', nsTomorrow: 'Утре', sealText: 'БЕЗПЛАТНА КОНСУЛТАЦИЯ ✦ ТЕСТОВА ПРОЦЕДУРА ✦ ', sealBig: '0 €', sealSmall: 'консултация', floatA: 'Онлайн записване', floatA2: 'за 60 секунди, 24/7', floatB: 'Безплатна консултация', floatB2: 'и тестова процедура',
+    whyKicker: 'Защо Beauty Bar', whyTitle: 'Влизате като клиент. Излизате като приятел.',
+    why: [
+      ['01', 'Лично посрещане', 'Малко, уютно студио – без конвейер. Знаем името ви и какво ви подхожда.'],
+      ['02', 'Апаратура от висок клас', '5D HIFU, LPG Cellu M6, лазер и професионална козметика – инвестираме в най-доброто.'],
+      ['03', 'Честни съвети', 'Първо консултация, после процедура. Ще ви кажем какво наистина ще ви помогне.'],
+      ['04', 'Безупречна хигиена', 'Стерилни инструменти и консумативи за еднократна употреба при всяко посещение.'],
+    ],
+    teamKicker: 'Екипът', teamTitle: 'Злати и Дани', teamText: 'Двете специалистки зад Beauty Bar Varna. Постоянно се обучават, за да ви предложат най-новите и доказани процедури – с много търпение, усмивка и внимание към детайла.',
+    teamRole: 'Козметик', ctaTitle: 'Вашият час ви чака.', ctaText: 'Изберете услуга и удобно време – или ни пишете и ще ви помогнем да изберете.', ctaMsg: 'Пиши в Messenger',
+  },
+  en: {
+    heroKicker: 'Beauty studio · 19 Voden St., Varna',
+    heroTitleA: 'Beauty you can', heroTitleB: 'truly trust.',
+    heroText: 'Face, body, lashes, HIFU and laser hair removal – with care in every detail. We welcome you personally, explain everything and work until the result shows.',
+    heroCta: 'Book online', callCta: 'Call us',
+    trust: [['★ 5.0', 'client ratings'], ['5+ years', 'caring for you'], ['2 specialists', 'personal attention'], ['€0', 'consultation & test']],
+    nsLabel: 'Next available', nsCta: 'Book it', nsToday: 'Today', nsTomorrow: 'Tomorrow', sealText: 'FREE CONSULTATION ✦ TEST TREATMENT ✦ ', sealBig: '€0', sealSmall: 'consultation', floatA: 'Online booking', floatA2: 'in 60 seconds, 24/7', floatB: 'Free consultation', floatB2: 'and test treatment',
+    whyKicker: 'Why Beauty Bar', whyTitle: 'Come in as a client. Leave as a friend.',
+    why: [
+      ['01', 'A personal welcome', 'A small, cosy studio – no conveyor belt. We know your name and what suits you.'],
+      ['02', 'Premium equipment', '5D HIFU, LPG Cellu M6, laser and professional cosmetics – we invest in the best.'],
+      ['03', 'Honest advice', 'Consultation first, treatment second. We tell you what will truly help.'],
+      ['04', 'Spotless hygiene', 'Sterile tools and single-use consumables at every visit.'],
+    ],
+    teamKicker: 'The team', teamTitle: 'Zlati & Dani', teamText: 'The two specialists behind Beauty Bar Varna. Always training to bring you the newest proven treatments – with patience, a smile and attention to detail.',
+    teamRole: 'Beautician', ctaTitle: 'Your appointment is waiting.', ctaText: 'Pick a service and a time that suits you – or message us and we will help you choose.', ctaMsg: 'Message on Messenger',
+  },
+};
+const P = {
+  bg: {
+    manifestoAlt: 'Красотата е грижа… и отношение! Работим с апаратура LPG и Sapphire.', manifestoCap: 'Работим с оригинална апаратура LPG и Sapphire', offersKicker: 'Актуално', offersTitle: 'Предложения на сезона', offersLead: 'Най-новото от салона – натиснете, за да видите в цял размер.',
+    offers: [['promo-december', 'Празнична Beauty селекция само през декември: карбонов пилинг 60 €, Minepeel за лице и шия 60 €, кавитация и радиочестота 35 €.'],
+      ['promo-voucher', 'Подарете онлайн ваучер за подарък от Beauty Bar Varna.'], ['promo-friend', 'HIFU – доведи приятелка и получете −30% за всяка.']],
+    igKicker: 'Instagram', igTitle: 'От нашия свят', igLead: 'Процедури, технологии и съвети – така работим всеки ден.', igFollow: 'Последвайте @beauty.bar.varna',
+    ig: ['Хидратираща терапия за уморено лице', 'Дълбоко почистване на лице', 'Лифтинг терапия на лице', 'Биоревитализиращ пилинг', 'SQT биомикронидлинг', 'Микронидлинг Fusion Meso – 85 €', 'Защо избрахме лазера Sapphire LS-1200', 'Диоден лазер Sapphire LS-1200', 'Интелигентно охлаждане до −10°C', 'Не всеки лазер е еднакъв', 'Настройки според фототипа', 'RF радиочестотен лифтинг за тяло', 'HIFU за стягане и контуриране', 'LPG масаж срещу целулит', 'Кавитация за упорити мазнини', 'EMSZero за мускулен тонус'],
+  },
+  en: {
+    manifestoAlt: 'Beauty is care… and attitude! We work with LPG and Sapphire equipment.', manifestoCap: 'Beauty is care… and attitude. Genuine LPG & Sapphire equipment', offersKicker: 'What’s on', offersTitle: 'Seasonal offers', offersLead: 'The latest from the salon – tap to view full size.',
+    offers: [['promo-december', 'Holiday beauty selection, December only: carbon peel €60, Minepeel face & neck €60, cavitation + radiofrequency €35.'],
+      ['promo-voucher', 'Give an online gift voucher from Beauty Bar Varna.'], ['promo-friend', 'HIFU – bring a friend and you both get 30% off.']],
+    igKicker: 'Instagram', igTitle: 'From our world', igLead: 'Treatments, technology and tips – this is how we work every day.', igFollow: 'Follow @beauty.bar.varna',
+    ig: ['Hydrating therapy for tired skin', 'Deep facial cleansing', 'Facial lifting therapy', 'Biorevitalising peel', 'SQT bio-microneedling', 'Fusion Meso microneedling – €85', 'Why we chose the Sapphire LS-1200 laser', 'Sapphire LS-1200 diode laser', 'Smart cooling down to −10°C', 'Not every laser is the same', 'Settings matched to your skin phototype', 'RF radiofrequency body lifting', 'HIFU tightening and contouring', 'LPG massage against cellulite', 'Cavitation for stubborn fat', 'EMSZero for muscle tone'],
+  },
+};
+for (const k of ['bg', 'en']) Object.assign(D[k], N[k], P[k]);
+function offersHtml(L) {
+  const note = L.lang === 'en' ? ' (text on the image is in Bulgarian)' : '';
+  return `
+<section class="section offers" id="offers">
+  <p class="eyebrow">${esc(L.offersKicker)}</p>
+  <h2>${esc(L.offersTitle)}</h2>
+  <p class="section-lead">${esc(L.offersLead)}</p>
+  <div class="offers-grid">${L.offers.map(([f, alt], i) => `<button type="button" class="gal-item offer o${i + 1}" aria-label="${esc(alt)}"><img src="/img/posts/${f}.jpg" alt="${esc(alt + note)}" loading="lazy" decoding="async" data-cap="${esc(alt)}"></button>`).join('')}</div>
+</section>`;
+}
+function igHtml(L) {
+  return `
+<section class="ig" id="instagram">
+  <div class="ig-head">
+    <div><p class="eyebrow">${esc(L.igKicker)}</p><h2>${esc(L.igTitle)}</h2><p class="section-lead">${esc(L.igLead)}</p></div>
+    <a class="btn btn-ghost" href="${esc(S.instagram)}" target="_blank" rel="noopener">${ICONS.instagram}${esc(L.igFollow)}</a>
+  </div>
+  <ul class="ig-track" role="list">${L.ig.map((alt, i) => `<li><button type="button" class="gal-item ig-item" aria-label="${esc(alt)}"><img src="/img/posts/ig-${String(i + 1).padStart(2, '0')}.jpg" alt="${esc(alt)}" loading="lazy" decoding="async" data-cap="${esc(alt)}"></button></li>`).join('')}</ul>
+</section>`;
+}
 for (const k of ['bg', 'en']) Object.assign(D[k], X[k], { nav: Object.assign({}, D[k].nav, X[k].nav) });
 
 const ICONS = {
@@ -185,30 +260,43 @@ function layout(L, inner, { page, scripts = [], extraHead = '' }) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#d9a7ae">
+<meta name="theme-color" content="#f7efe9">
 <title>${esc(page === 'index' ? L.title : (page === 'privacy' ? L.privacyTitle : L.cancelTitle) + ' – Beauty Bar Varna')}</title>
 <meta name="description" content="${esc(L.desc)}">
 ${page === 'index' ? '' : '<meta name="robots" content="noindex">'}
 <link rel="alternate" hreflang="bg" href="${L.lang === 'bg' ? selfPath : alt}">
 <link rel="alternate" hreflang="en" href="${L.lang === 'en' ? selfPath : alt}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/logo-b.jpg">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Beauty Bar Varna">
+<meta property="og:title" content="${esc(L.title)}">
+<meta property="og:description" content="${esc(L.desc)}">
+<meta property="og:image" content="${SITE}/img/cover.jpg">
+<meta property="og:image:width" content="2048"><meta property="og:image:height" content="762">
+<meta property="og:locale" content="${L.lang === 'en' ? 'en_GB' : 'bg_BG'}">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="${ver('/style.css')}">
 <link rel="stylesheet" href="${ver('/extra.css')}">
+<link rel="stylesheet" href="${ver('/theme.css')}">
 ${extraHead}
 </head>
 <body>
 <a class="skip" href="#main">${esc(L.skip)}</a>
 <header class="site-header">
-  <a class="brand" href="${p}/"><img class="brand-logo" src="/img/logo.png" alt="" width="46" height="46"><span>Beauty Bar <em>Varna</em></span></a>
+  <a class="brand" href="${p}/"><img class="brand-logo" src="/img/logo-b.jpg" alt="" width="46" height="46"><span>Beauty Bar <em>Varna</em></span></a>
   <nav class="nav" id="nav" aria-label="Main">
+    <a href="${p}/#offers">${esc(L.offersKicker)}</a>
     <a href="${p}/#services">${esc(L.nav.services)}</a>
-    <a href="${p}/#reviews">${esc(L.nav.reviews)}</a>
     <a href="${p}/#about">${esc(L.nav.about)}</a>
+    <a href="${p}/#reviews">${esc(L.nav.reviews)}</a>
     <a href="${p}/#contact">${esc(L.nav.contact)}</a>
     <a class="btn btn-small" href="${p}/#book">${esc(L.nav.book)}</a>
   </nav>
   <div class="header-actions">
-    <a class="lang" href="${alt}" hreflang="${L.other === '/' ? 'bg' : 'en'}" aria-label="${L.lang === 'bg' ? 'English version' : 'Българска версия'}">${L.otherLabel}</a>
+    <div class="lang-switch" role="group" aria-label="Language / Език">${L.lang === 'bg'
+      ? `<span class="on" aria-current="true">BG</span><a href="${alt}" hreflang="en" lang="en" aria-label="English version">EN</a>`
+      : `<a href="${alt}" hreflang="bg" lang="bg" aria-label="Българска версия">BG</a><span class="on" aria-current="true">EN</span>`}</div>
     <button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="nav" aria-label="${esc(L.menu)}"><span class="menu-label">${esc(L.menu)}</span><i class="menu-dots" aria-hidden="true"></i></button>
   </div>
 </header>
@@ -216,6 +304,7 @@ ${extraHead}
 ${inner}
 </main>
 <footer class="site-footer">
+  <img class="footer-mark" src="/img/logo-b.jpg" alt="" width="120" height="120" loading="lazy">
   ${socialLinks(L, 'social-footer')}
   <p>© ${new Date().getFullYear()} ${esc(S.name)}. ${esc(L.footerRights)}</p>
   <p><a href="${p}/privacy.html">${esc(L.privacy)}</a></p>
@@ -279,33 +368,64 @@ function galleryHtml(L) {
 function indexPage(L) {
   const p = L.prefix;
   return layout(L, `
-<section class="hero">
-  <span class="blob b1" aria-hidden="true"></span><span class="blob b2" aria-hidden="true"></span>
+<section class="hero hero-x">
   <div class="hero-grid">
     <div class="hero-inner">
-      <p class="kicker">${esc(L.heroKicker)}</p>
-      <h1>${esc(L.heroTitle)}</h1>
+      <p class="kicker"><span class="dot-live" aria-hidden="true"></span>${esc(L.heroKicker)}</p>
+      <h1>${esc(L.heroTitleA)} <em>${esc(L.heroTitleB)}</em></h1>
       <p class="lead">${esc(L.heroText)}</p>
       <div class="hero-actions">
-        <a class="btn" href="#book">${esc(L.heroCta)}</a>
-        <a class="btn btn-ghost" href="#services">${esc(L.heroCta2)}</a>
+        <a class="btn btn-lg" href="#book">${esc(L.heroCta)} <span aria-hidden="true">→</span></a>
+        <a class="btn btn-ghost btn-lg" href="tel:${esc(S.phone.replace(/\s/g, ''))}">${ICONS.phone}${esc(L.callCta)}</a>
       </div>
-      ${socialLinks(L, 'social-hero')}
+      <ul class="trust" role="list">${L.trust.map(([a, b]) => `<li><strong>${esc(a)}</strong><span>${esc(b)}</span></li>`).join('')}</ul>
     </div>
-    <img class="hero-photo" src="/img/hero.png" alt="" width="1680" height="1067" fetchpriority="high">
+    <div class="hero-visual">
+      <div class="arch"><img class="hero-photo" src="/img/hero.png" alt="" width="1680" height="1067" fetchpriority="high"></div>
+      <a class="next-slot" id="next-slot" href="#book" hidden data-lang="${L.lang}">
+        <span class="ns-label"><i class="ns-pulse" aria-hidden="true"></i>${esc(L.nsLabel)}</span>
+        <span class="ns-when" id="ns-when">—</span>
+        <span class="ns-cta">${esc(L.nsCta)} <span aria-hidden="true">→</span></span>
+      </a>
+      <div class="seal" role="img" aria-label="${esc(L.floatB + ' ' + L.floatB2)}">
+        <svg viewBox="0 0 200 200" aria-hidden="true"><defs><path id="seal-c-${L.lang}" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0"/></defs>
+          <text><textPath href="#seal-c-${L.lang}" textLength="462">${esc(L.sealText)}</textPath></text></svg>
+        <span class="seal-in"><b>${esc(L.sealBig)}</b></span>
+      </div>
+    </div>
   </div>
 </section>
 ${marquee(L)}
-<section class="promo"><span class="promo-badge">${esc(L.freeBadge)}</span><strong>${esc(L.promoTitle)}</strong><span>${esc(L.promoText)}</span></section>
 
-<section class="section" id="services">
+${offersHtml(L)}
+
+<div class="band-soft"><section class="section" id="services">
   <h2>${esc(L.servicesTitle)}</h2>
   <p class="section-lead">${esc(L.servicesLead)}</p>
   <div id="services-root" class="services-root" aria-live="polite"></div>
   <ul class="notes">${L.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
+</section></div>
+
+<section class="section why" id="why">
+  <p class="eyebrow">${esc(L.whyKicker)}</p>
+  <h2>${esc(L.whyTitle)}</h2>
+  <ul class="why-grid" role="list">${L.why.map(([n, t, d]) => `<li class="why-card"><span class="why-n">${n}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></li>`).join('')}</ul>
 </section>
 
-<section class="section" id="reviews">
+<section class="manifesto" aria-label="${esc(L.manifestoAlt)}">
+  <img src="/img/cover.jpg" alt="${esc(L.manifestoAlt)}" width="2048" height="762" loading="lazy" decoding="async">
+  <p class="manifesto-cap"><span>${esc(L.manifestoCap)}</span></p>
+</section>
+
+<section class="section" id="about">
+  <div class="about-grid">
+    <div><p class="eyebrow">${esc(L.teamKicker)}</p><h2>${esc(L.teamTitle)}</h2><p class="about-text">${esc(L.teamText)}</p><p class="about-text">${esc(L.aboutText)}</p>
+      <ul class="team" role="list">${config.staff.map((m) => `<li><span class="mono" aria-hidden="true">${esc(m.name[L.lang][0])}</span><b>${esc(m.name[L.lang])}</b><small>${esc(L.teamRole)}</small></li>`).join('')}</ul></div>
+    <img class="about-photo" src="/img/lashes.png" alt="" width="1680" height="736" loading="lazy" decoding="async">
+  </div>
+</section>
+
+<div class="band"><section class="section" id="reviews">
   <h2>${esc(L.reviewsTitle)}</h2>
   <p class="stars" aria-hidden="true">★★★★★</p>
   <p class="section-lead">${esc(L.reviewsLead)}</p>
@@ -313,7 +433,7 @@ ${marquee(L)}
     ${L.reviews.map((r, i) => `<li><button type="button" class="review" data-index="${i}" aria-label="${esc(L.reviewsHint)} (${i + 1}/${L.reviews.length})" style="--r:${[-2.2, 1.6, -1.2, 2.4][i % 4]}deg">
       <img src="/img/review-${i + 1}.jpg" alt="${esc(r.alt)}" loading="lazy" decoding="async" data-cap="${esc(r.cap)}"></button></li>`).join('')}
   </ul>
-</section>
+</section></div>
 
 <section class="section section-tint" id="book">
   <h2>${esc(L.bookTitle)}</h2>
@@ -322,11 +442,11 @@ ${marquee(L)}
   <noscript><p>JavaScript is required for online booking. ${esc(S.phone)}</p></noscript>
 </section>
 
-<section class="section" id="about">
-  <div class="about-grid">
-    <div><h2>${esc(L.about)}</h2><p class="about-text">${esc(L.aboutText)}</p></div>
-    <img class="about-photo" src="/img/lashes.png" alt="" width="1680" height="736" loading="lazy" decoding="async">
-  </div>
+${igHtml(L)}
+
+<section class="cta-band">
+  <div><h2>${esc(L.ctaTitle)}</h2><p>${esc(L.ctaText)}</p></div>
+  <div class="cta-actions"><a class="btn btn-lg btn-light" href="#book">${esc(L.heroCta)}</a><a class="btn btn-lg btn-outline-light" href="${esc(S.messenger)}" target="_blank" rel="noopener">${ICONS.messenger}${esc(L.ctaMsg)}</a></div>
 </section>
 
 <section class="section section-tint" id="contact">
@@ -354,7 +474,7 @@ ${marquee(L)}
   </div>
   <p class="map-actions"><a class="btn btn-ghost" href="https://www.google.com/maps/dir/?api=1&amp;destination=43.2037830,27.9166233" target="_blank" rel="noopener">${esc(L.directions)}</a></p>
 </section>${galleryHtml(L)}
-`, { page: 'index', scripts: ['/app.js', '/ui.js'], extraHead: `<script type="application/ld+json">${JSON.stringify({
+`, { page: 'index', scripts: ['/app.js', '/ui.js', '/hero.js'], extraHead: `<script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org', '@type': 'BeautySalon', name: S.name, telephone: S.phone, email: S.email,
     address: { '@type': 'PostalAddress', streetAddress: L.lang === 'bg' ? 'ул. Воден 19' : '19 Voden St.', addressLocality: L.lang === 'bg' ? 'Варна' : 'Varna', addressCountry: 'BG' },
     sameAs: [S.facebook, S.instagram],
