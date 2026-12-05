@@ -270,6 +270,7 @@ async function api(req, res, url) {
       categories: catalog.categories,
       services: catalog.services.map(({ assumed, ...s }) => s),
       maxDaysAhead: config.maxDaysAhead,
+      bufferMinutes: config.bufferMinutes || 0,
       hours: config.hours,
     });
   }
@@ -292,7 +293,7 @@ async function api(req, res, url) {
     for (let d = 1; d <= 31; d++) {
       const date = `${month}-${String(d).padStart(2, '0')}`;
       if (!validDate(date)) break;
-      days[date] = slotsFor(sv, date, staff).length > 0;
+      days[date] = slotsFor(sv, date, staff).length;
     }
     return sendJson(res, 200, { days });
   }

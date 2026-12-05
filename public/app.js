@@ -18,7 +18,7 @@
       e_consent_required: 'Необходимо е съгласие за обработка на данните.', e_too_many: 'Твърде много опити. Опитайте по-късно.',
       e_generic: 'Възникна грешка. Опитайте отново или се обадете в салона.',
       prev: 'Предишен месец', next: 'Следващ месец', min2: 'мин.', book2: 'Запиши', free2: 'Безплатно',
-      search: 'Търсене на процедура…', add: 'Добави', added: 'Избрана', remove: 'Премахни', addMore: '+ Добави още процедура', none: 'Все още не сте избрали процедура.', total: 'Общо', cont: 'Продължи', proc1: 'процедура', procN: 'процедури', morning: 'Сутрин', afternoon: 'Следобед', evening: 'Вечер', anyName: 'Първа свободна', hours: 'ч.', noResults: 'Няма намерени процедури. Опитайте с друга дума.',
+      search: 'Търсене на процедура…', add: 'Добави', added: 'Избрана', remove: 'Премахни', addMore: '+ Добави още процедура', none: 'Все още не сте избрали процедура.', total: 'Общо', cont: 'Продължи', proc1: 'процедура', procN: 'процедури', morning: 'Сутрин', afternoon: 'Следобед', evening: 'Вечер', anyName: 'Първа свободна', hours: 'ч.', lgFree: 'свободно', lgFew: 'малко места', lgOff: 'почивен ден', moreTimes: 'Покажи всички часове', lessTimes: 'По-малко часове', today: 'Днес', tomorrow: 'Утре', searching: 'Търсим най-близкия свободен ден…', noneMonth: 'Няма свободни дни този месец.', nextFree: 'Към следващия месец →', slotsN: 'свободни часа', chosenTime: 'Избран час', noResults: 'Няма намерени процедури. Опитайте с друга дума.', showAll: 'Покажи всички процедури',
     },
     en: {
       s1: 'Service', s2: 'Specialist', s3: 'Day & time', s4: 'Your details',
@@ -36,7 +36,7 @@
       e_consent_required: 'Consent to data processing is required.', e_too_many: 'Too many attempts. Please try later.',
       e_generic: 'Something went wrong. Please try again or call the salon.',
       prev: 'Previous month', next: 'Next month', min2: 'min', book2: 'Book', free2: 'Free',
-      search: 'Search treatments…', add: 'Add', added: 'Added', remove: 'Remove', addMore: '+ Add another treatment', none: 'No treatment selected yet.', total: 'Total', cont: 'Continue', proc1: 'treatment', procN: 'treatments', morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', anyName: 'First available', hours: 'h', noResults: 'No treatments found. Try another word.',
+      search: 'Search treatments…', add: 'Add', added: 'Added', remove: 'Remove', addMore: '+ Add another treatment', none: 'No treatment selected yet.', total: 'Total', cont: 'Continue', proc1: 'treatment', procN: 'treatments', morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', anyName: 'First available', hours: 'h', lgFree: 'available', lgFew: 'few left', lgOff: 'closed', moreTimes: 'Show all times', lessTimes: 'Fewer times', today: 'Today', tomorrow: 'Tomorrow', searching: 'Finding the nearest free day…', noneMonth: 'No free days this month.', nextFree: 'Next month →', slotsN: 'free times', chosenTime: 'Selected time', noResults: 'No treatments found. Try another word.', showAll: 'Show all treatments',
     },
   }[LANG];
   var PREFIX = LANG === 'en' ? '/en' : '';
@@ -94,7 +94,7 @@
   function renderServices() {
     svcRoot.textContent = '';
     var cur = CFG.categories[0].id;
-    var query = '';
+    var query = ''; var expanded = false; var LIMIT = 10;
     var tabs = h('div', { class: 'tabs', role: 'group', 'aria-label': TXT.s1 });
     var search = h('input', { type: 'search', class: 'svc-search', placeholder: TXT.search, 'aria-label': TXT.search, autocomplete: 'off' });
     var list = h('div', { class: 'svc-list', 'aria-live': 'polite' });
@@ -105,7 +105,7 @@
         var n = CFG.services.filter(function (s) { return s.cat === cat.id; }).length;
         tabs.appendChild(h('button', {
           class: 'tab', type: 'button', 'aria-pressed': String(!query && cat.id === cur),
-          onclick: function () { cur = cat.id; query = ''; search.value = ''; paint(); },
+          onclick: function () { cur = cat.id; query = ''; search.value = ''; expanded = false; paint(); },
         }, cat.name[LANG], h('span', { class: 'tab-n', text: String(n) })));
       });
       list.textContent = '';
@@ -119,7 +119,9 @@
         shown += items.length;
         var box = h('div', { class: 'cat' });
         if (query) box.appendChild(h('h3', { text: cat.name[LANG] }));
-        items.forEach(function (s) { box.appendChild(serviceRow(s)); });
+        var limited = !query && !expanded && items.length > LIMIT + 2;
+        (limited ? items.slice(0, LIMIT) : items).forEach(function (s) { box.appendChild(serviceRow(s)); });
+        if (limited) box.appendChild(h('button', { type: 'button', class: 'svc-more', onclick: function () { expanded = true; paint(); } }, TXT.showAll + ' (' + items.length + ') ↓'));
         list.appendChild(box);
       });
       if (!shown) list.appendChild(h('p', { class: 'hint', text: TXT.noResults }));
@@ -132,6 +134,8 @@
   }
 
   /* ---------- логика ---------- */
+  function todayStr() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function addDay(s, n) { var p = s.split('-').map(Number); var d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)); return d.toISOString().slice(0, 10); }
   function monthOf(dateStr) { return dateStr.slice(0, 7); }
   function todayMonth() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
   function shiftMonth(m, delta) {
@@ -143,7 +147,7 @@
     var d = new Date(); d.setDate(d.getDate() + CFG.maxDaysAhead);
     return d.getFullYear() + '-' + pad(d.getMonth() + 1);
   }
-  function resetPick() { state.date = ''; state.time = ''; state.slots = null; state.error = ''; state.month = state.month || todayMonth(); }
+  function resetPick() { state.date = ''; state.time = ''; state.slots = null; state.error = ''; state.showAll = false; state.month = todayMonth(); }
   function toggleService(id) {
     var i = state.serviceIds.indexOf(id);
     if (i === -1) { if (state.serviceIds.length >= 6) return; state.serviceIds.push(id); } else state.serviceIds.splice(i, 1);
@@ -165,15 +169,25 @@
     return { dur: dur, price: price, n: state.serviceIds.length };
   }
   function fmtDur(m) { var hh = Math.floor(m / 60), mm = m % 60; return hh ? hh + ' ' + TXT.hours + (mm ? ' ' + mm + ' ' + TXT.min : '') : mm + ' ' + TXT.min; }
-  function loadDays() {
+  /* auto: ако няма избран ден – избира първия свободен; ако месецът е пълен – минава на следващия */
+  function loadDays(auto, hops) {
     if (!state.serviceIds.length) return;
-    state.days = null;
+    if (auto === undefined) auto = true;
+    hops = hops || 0;
+    state.days = null; state.searching = auto;
     var key = svcKey() + '|' + state.staff + '|' + state.month;
     getJson('/api/days?services=' + encodeURIComponent(svcKey()) + '&staff=' + state.staff + '&month=' + state.month)
       .then(function (r) {
         if (key !== svcKey() + '|' + state.staff + '|' + state.month) return;
-        state.days = r.days || {}; render();
-      }).catch(function () { state.days = {}; render(); });
+        state.days = r.days || {};
+        state.searching = false;
+        if (auto && !state.date) {
+          var first = Object.keys(state.days).sort().filter(function (d) { return state.days[d]; })[0];
+          if (first) { state.date = first; state.time = ''; state.showAll = false; loadSlots(); return; }
+          if (hops < 3 && state.month < maxMonth()) { state.month = shiftMonth(state.month, 1); loadDays(true, hops + 1); render(); return; }
+        }
+        render();
+      }).catch(function () { state.days = {}; state.searching = false; render(); });
   }
   function loadSlots() {
     state.slots = null; render();
@@ -243,36 +257,66 @@
     var monthName = new Intl.DateTimeFormat(LANG === 'en' ? 'en-GB' : 'bg-BG', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(first);
     var dows = [];
     for (var i = 0; i < 7; i++) dows.push(new Intl.DateTimeFormat(LANG === 'en' ? 'en-GB' : 'bg-BG', { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, 1 + i))));
-    var grid = h('div', { class: 'cal-grid', role: 'group', 'aria-label': monthName });
+    var grid = h('div', { class: 'cal-grid' + (state.days ? '' : ' is-loading'), role: 'group', 'aria-label': monthName, 'aria-busy': String(!state.days) });
     dows.forEach(function (d) { grid.appendChild(h('div', { class: 'cal-dow', text: d })); });
     for (var b = 0; b < offset; b++) grid.appendChild(h('div'));
     for (var d = 1; d <= daysInMonth; d++) {
       (function (day) {
         var ds = state.month + '-' + pad(day);
-        var free = state.days && state.days[ds];
+        var n = state.days ? Number(state.days[ds]) || 0 : 0;
+        var wd = new Date(Date.UTC(p[0], p[1] - 1, day)).getUTCDay();
+        var off = CFG.hours && CFG.hours[String(wd)] === null;
+        var cls = 'cal-day' + (n ? ' free' : '') + (n && n <= 6 ? ' few' : '') + (off ? ' off' : '') + (ds === todayStr() ? ' today' : '') + (ds < todayStr() ? ' past' : '');
         grid.appendChild(h('button', {
-          class: 'cal-day' + (free ? ' free' : ''), type: 'button', disabled: !free,
-          'aria-pressed': String(state.date === ds), 'aria-label': fmtDate(ds),
-          onclick: function () { state.date = ds; state.time = ''; loadSlots(); },
-        }, String(day)));
+          class: cls, type: 'button', disabled: !n,
+          'aria-pressed': String(state.date === ds),
+          'aria-label': fmtDate(ds) + (n ? ' – ' + n + ' ' + TXT.slotsN : off ? ' – ' + TXT.lgOff : ''),
+          title: off ? TXT.lgOff : (n ? n + ' ' + TXT.slotsN : ''),
+          onclick: function () { state.date = ds; state.time = ''; state.showAll = false; loadSlots(); },
+        }, h('span', { class: 'cd-n', text: String(day) }), n ? h('i', { class: 'cd-dot', 'aria-hidden': 'true' }) : null));
       })(d);
     }
     return h('div', null,
       h('div', { class: 'cal-head' },
-        h('button', { class: 'cal-nav', type: 'button', 'aria-label': TXT.prev, disabled: state.month <= todayMonth(), onclick: function () { state.month = shiftMonth(state.month, -1); loadDays(); render(); } }, '‹'),
+        h('button', { class: 'cal-nav', type: 'button', 'aria-label': TXT.prev, disabled: state.month <= todayMonth(), onclick: function () { state.month = shiftMonth(state.month, -1); loadDays(false); render(); } }, '‹'),
         h('strong', { text: monthName }),
-        h('button', { class: 'cal-nav', type: 'button', 'aria-label': TXT.next, disabled: state.month >= maxMonth(), onclick: function () { state.month = shiftMonth(state.month, 1); loadDays(); render(); } }, '›')),
-      grid);
+        h('button', { class: 'cal-nav', type: 'button', 'aria-label': TXT.next, disabled: state.month >= maxMonth(), onclick: function () { state.month = shiftMonth(state.month, 1); loadDays(false); render(); } }, '›')),
+      grid,
+      h('div', { class: 'cal-legend', 'aria-hidden': 'true' },
+        h('span', { class: 'lg lg-free' }, TXT.lgFree), h('span', { class: 'lg lg-few' }, TXT.lgFew), h('span', { class: 'lg lg-off' }, TXT.lgOff)));
   }
 
   function slotsPanel() {
-    if (!state.date) return h('p', { class: 'hint', text: TXT.pickDate });
-    if (state.slots === null) return h('p', { class: 'hint', text: TXT.loading });
-    if (!state.slots.length) return h('p', { class: 'hint', text: TXT.noSlots });
-    var wrap = h('div', null, h('p', { class: 'hint', text: fmtDate(state.date) }));
+    if (!state.date) {
+      if (state.searching || !state.days) return h('p', { class: 'hint hint-load', text: TXT.searching });
+      var any = Object.keys(state.days).some(function (d) { return state.days[d]; });
+      if (!any) return h('div', { class: 'empty-month' }, h('p', { class: 'hint', text: TXT.noneMonth }),
+        state.month < maxMonth() ? h('button', { type: 'button', class: 'btn btn-ghost btn-small', onclick: function () { state.month = shiftMonth(state.month, 1); loadDays(true); render(); } }, TXT.nextFree) : null);
+      return h('p', { class: 'hint', text: TXT.pickDate });
+    }
+    var rel = state.date === todayStr() ? TXT.today : state.date === addDay(todayStr(), 1) ? TXT.tomorrow : '';
+    var head = h('div', { class: 'slots-head' }, rel ? h('span', { class: 'rel', text: rel }) : null, h('strong', { text: fmtDate(state.date) }));
+    if (state.slots === null) return h('div', null, head, h('div', { class: 'slots is-loading' }, h('span'), h('span'), h('span'), h('span'), h('span'), h('span')));
+    if (!state.slots.length) return h('div', null, head, h('p', { class: 'hint', text: TXT.noSlots }));
+    /* часове „един след друг“ според продължителността на услугата + почивката между клиенти */
+    var gap = totals().dur + Math.max.apply(null, state.serviceIds.map(function (id) {
+      var x = svc(id); if (typeof x.buffer === 'number') return x.buffer;
+      var c = CFG.categories.filter(function (k) { return k.id === x.cat; })[0];
+      return c && typeof c.buffer === 'number' ? c.buffer : (CFG.bufferMinutes || 0);
+    }));
+    var toM = function (t) { return parseInt(t.slice(0, 2), 10) * 60 + parseInt(t.slice(3), 10); };
+    var lastM = -1e9;
+    var compact = state.slots.filter(function (x) {
+      var m = toM(x.time);
+      if (m >= lastM + gap || x.time === state.time) { if (m >= lastM + gap) lastM = m; return true; }
+      return false;
+    });
+    var useCompact = !state.showAll && compact.length >= 3 && compact.length < state.slots.length;
+    var list = useCompact ? compact : state.slots;
+    var wrap = h('div', null, head);
     var groups = [[TXT.morning, 0, 720], [TXT.afternoon, 720, 1020], [TXT.evening, 1020, 1440]];
     groups.forEach(function (g) {
-      var items = state.slots.filter(function (x) { var m = parseInt(x.time.slice(0, 2), 10) * 60 + parseInt(x.time.slice(3), 10); return m >= g[1] && m < g[2]; });
+      var items = list.filter(function (x) { var m = parseInt(x.time.slice(0, 2), 10) * 60 + parseInt(x.time.slice(3), 10); return m >= g[1] && m < g[2]; });
       if (!items.length) return;
       var box = h('div', { class: 'slots', role: 'group', 'aria-label': g[0] });
       items.forEach(function (sl) {
@@ -281,6 +325,9 @@
       wrap.appendChild(h('p', { class: 'slot-group', text: g[0] }));
       wrap.appendChild(box);
     });
+    if (compact.length < state.slots.length && compact.length >= 3) {
+      wrap.appendChild(h('button', { type: 'button', class: 'more-times', 'aria-expanded': String(!useCompact), onclick: function () { state.showAll = useCompact; render(); } }, useCompact ? TXT.moreTimes + ' (' + state.slots.length + ')' : TXT.lessTimes));
+    }
     return wrap;
   }
 
