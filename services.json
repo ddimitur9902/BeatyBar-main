@@ -5,7 +5,7 @@
     { "id": "lashes", "name": { "bg": "Мигли и вежди", "en": "Lashes & brows" } },
     { "id": "hifu", "name": { "bg": "HIFU лифтинг", "en": "HIFU lifting" } },
     { "id": "body", "name": { "bg": "Процедури за тяло", "en": "Body treatments" } },
-    { "id": "laser", "name": { "bg": "Лазерна епилация", "en": "Laser hair removal" } }
+    { "id": "laser", "buffer": 0, "name": { "bg": "Лазерна епилация", "en": "Laser hair removal" } }
   ],
   "services": [
     { "id": "face-classic", "cat": "face", "price": 40, "dur": 60, "assumed": true, "name": { "bg": "Класическо почистване на лице", "en": "Classic facial cleansing" } },
