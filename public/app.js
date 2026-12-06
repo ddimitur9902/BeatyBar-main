@@ -12,13 +12,13 @@
       privacy: 'Политика за поверителност', book: 'Потвърди записването', booking: 'Изпращане…',
       sumService: 'Услуга', sumStaff: 'Специалист', sumWhen: 'Дата и час', sumPrice: 'Цена', min: 'мин.', free: 'Безплатно',
       doneTitle: 'Часът е записан!', doneText: 'Изпратихме потвърждение на имейла ви. Ако не го виждате, проверете в „Спам“.',
-      another: 'Запиши друг час', at: 'в',
+      another: 'Запиши друг час', at: 'в', addCal: 'Добави в Google Календар', addIcs: 'Добави в календара (iPhone / Outlook)', route: 'Упътване до салона', welcomeBack: 'Добре дошли отново! Попълнихме данните ви.', forget: 'Не съм аз', phoneHint: 'Напр. 0888 123 456 или +359 888 123 456',
       e_slot_taken: 'Този час току-що беше зает. Моля, изберете друг.',
       e_invalid_name: 'Моля, въведете име.', e_invalid_phone: 'Невалиден телефонен номер.', e_invalid_email: 'Невалиден имейл адрес.',
       e_consent_required: 'Необходимо е съгласие за обработка на данните.', e_too_many: 'Твърде много опити. Опитайте по-късно.',
       e_generic: 'Възникна грешка. Опитайте отново или се обадете в салона.',
       prev: 'Предишен месец', next: 'Следващ месец', min2: 'мин.', book2: 'Запиши', free2: 'Безплатно',
-      search: 'Търсене на процедура…', add: 'Добави', added: 'Избрана', remove: 'Премахни', addMore: '+ Добави още процедура', none: 'Все още не сте избрали процедура.', total: 'Общо', cont: 'Продължи', proc1: 'процедура', procN: 'процедури', morning: 'Сутрин', afternoon: 'Следобед', evening: 'Вечер', anyName: 'Първа свободна', hours: 'ч.', lgFree: 'свободно', lgFew: 'малко места', lgOff: 'почивен ден', moreTimes: 'Покажи всички часове', lessTimes: 'По-малко часове', today: 'Днес', tomorrow: 'Утре', searching: 'Търсим най-близкия свободен ден…', noneMonth: 'Няма свободни дни този месец.', nextFree: 'Към следващия месец →', slotsN: 'свободни часа', chosenTime: 'Избран час', noResults: 'Няма намерени процедури. Опитайте с друга дума.', showAll: 'Покажи всички процедури',
+      search: 'Търсене на процедура…', add: 'Добави', added: 'Избрана', remove: 'Премахни', addMore: '+ Добави още процедура', none: 'Все още не сте избрали процедура.', total: 'Общо', cont: 'Продължи', proc1: 'процедура', procN: 'процедури', morning: 'Сутрин', afternoon: 'Следобед', evening: 'Вечер', anyName: 'Първа свободна', hours: 'ч.', lgFree: 'свободно', lgFew: 'малко места', lgOff: 'почивен ден', moreTimes: 'Покажи всички часове', lessTimes: 'По-малко часове', today: 'Днес', tomorrow: 'Утре', searching: 'Търсим най-близкия свободен ден…', noneMonth: 'Няма свободни дни този месец.', nextFree: 'Към следващия месец →', slotsN: 'свободни часа', chosenTime: 'Избран час', noResults: 'Няма намерени процедури. Опитайте с друга дума.', showAll: 'Покажи всички процедури', tkPickSvc: 'Изберете процедура…', tkWait: 'Очаква избор…', autoPicked: 'автоматично избрана', confirmFor: 'Потвърди час за', viewTicket: 'Виж детайли',
     },
     en: {
       s1: 'Service', s2: 'Specialist', s3: 'Day & time', s4: 'Your details',
@@ -30,17 +30,21 @@
       privacy: 'Privacy policy', book: 'Confirm booking', booking: 'Sending…',
       sumService: 'Service', sumStaff: 'Specialist', sumWhen: 'Date & time', sumPrice: 'Price', min: 'min', free: 'Free',
       doneTitle: 'Appointment booked!', doneText: 'We sent a confirmation to your email. If you cannot see it, check your spam folder.',
-      another: 'Book another', at: 'at',
+      another: 'Book another', at: 'at', addCal: 'Add to Google Calendar', addIcs: 'Add to calendar (iPhone / Outlook)', route: 'Directions to the salon', welcomeBack: 'Welcome back! We filled in your details.', forget: 'Not me', phoneHint: 'E.g. 0888 123 456 or +359 888 123 456',
       e_slot_taken: 'That time was just taken. Please choose another.',
       e_invalid_name: 'Please enter your name.', e_invalid_phone: 'Invalid phone number.', e_invalid_email: 'Invalid email address.',
       e_consent_required: 'Consent to data processing is required.', e_too_many: 'Too many attempts. Please try later.',
       e_generic: 'Something went wrong. Please try again or call the salon.',
       prev: 'Previous month', next: 'Next month', min2: 'min', book2: 'Book', free2: 'Free',
-      search: 'Search treatments…', add: 'Add', added: 'Added', remove: 'Remove', addMore: '+ Add another treatment', none: 'No treatment selected yet.', total: 'Total', cont: 'Continue', proc1: 'treatment', procN: 'treatments', morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', anyName: 'First available', hours: 'h', lgFree: 'available', lgFew: 'few left', lgOff: 'closed', moreTimes: 'Show all times', lessTimes: 'Fewer times', today: 'Today', tomorrow: 'Tomorrow', searching: 'Finding the nearest free day…', noneMonth: 'No free days this month.', nextFree: 'Next month →', slotsN: 'free times', chosenTime: 'Selected time', noResults: 'No treatments found. Try another word.', showAll: 'Show all treatments',
+      search: 'Search treatments…', add: 'Add', added: 'Added', remove: 'Remove', addMore: '+ Add another treatment', none: 'No treatment selected yet.', total: 'Total', cont: 'Continue', proc1: 'treatment', procN: 'treatments', morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', anyName: 'First available', hours: 'h', lgFree: 'available', lgFew: 'few left', lgOff: 'closed', moreTimes: 'Show all times', lessTimes: 'Fewer times', today: 'Today', tomorrow: 'Tomorrow', searching: 'Finding the nearest free day…', noneMonth: 'No free days this month.', nextFree: 'Next month →', slotsN: 'free times', chosenTime: 'Selected time', noResults: 'No treatments found. Try another word.', showAll: 'Show all treatments', tkPickSvc: 'Choose a treatment…', tkWait: 'Awaiting choice…', autoPicked: 'auto-assigned', confirmFor: 'Confirm', viewTicket: 'View details',
     },
   }[LANG];
   var PREFIX = LANG === 'en' ? '/en' : '';
 
+  function iconEl(name) {
+    if (!window.BBIcon) return null;
+    var w = document.createElement('span'); w.className = 'tab-ico'; w.innerHTML = window.BBIcon(name); return w;
+  }
   function h(tag, attrs) {
     var el = document.createElement(tag);
     if (attrs) Object.keys(attrs).forEach(function (k) {
@@ -60,6 +64,14 @@
   }
   function money(p) { return p ? p + ' €' : TXT.free; }
   function pad(n) { return String(n).padStart(2, '0'); }
+  function shortDate(date) {
+    var p = date.split('-').map(Number);
+    return new Intl.DateTimeFormat(LANG === 'en' ? 'en-GB' : 'bg-BG', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(p[0], p[1] - 1, p[2]))).replace('.', '');
+  }
+  function tkDate(date) {
+    var p = date.split('-').map(Number);
+    return new Intl.DateTimeFormat(LANG === 'en' ? 'en-GB' : 'bg-BG', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(p[0], p[1] - 1, p[2])));
+  }
   function fmtDate(date) {
     var p = date.split('-').map(Number);
     return new Intl.DateTimeFormat(LANG === 'en' ? 'en-GB' : 'bg-BG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
@@ -72,6 +84,9 @@
     serviceIds: [], staff: 'any', month: null, date: '', time: '', slots: null, days: null,
     form: { name: '', phone: '', email: '', note: '', consent: false }, error: '', busy: false, done: null,
   };
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem('bb_client') || 'null'); } catch (e) { saved = null; }
+  if (saved && saved.name) { state.form.name = saved.name || ''; state.form.phone = saved.phone || ''; state.form.email = saved.email || ''; }
   var root = document.getElementById('booking-root');
   var svcRoot = document.getElementById('services-root');
 
@@ -106,7 +121,7 @@
         tabs.appendChild(h('button', {
           class: 'tab', type: 'button', 'aria-pressed': String(!query && cat.id === cur),
           onclick: function () { cur = cat.id; query = ''; search.value = ''; expanded = false; paint(); },
-        }, cat.name[LANG], h('span', { class: 'tab-n', text: String(n) })));
+        }, iconEl(cat.id), cat.name[LANG], h('span', { class: 'tab-n', text: String(n) })));
       });
       list.textContent = '';
       var cats = query ? CFG.categories : CFG.categories.filter(function (c) { return c.id === cur; });
@@ -147,7 +162,7 @@
     var d = new Date(); d.setDate(d.getDate() + CFG.maxDaysAhead);
     return d.getFullYear() + '-' + pad(d.getMonth() + 1);
   }
-  function resetPick() { state.date = ''; state.time = ''; state.slots = null; state.error = ''; state.showAll = false; state.month = todayMonth(); }
+  function resetPick() { state.pick = ''; state.date = ''; state.time = ''; state.slots = null; state.error = ''; state.showAll = false; state.month = todayMonth(); }
   function toggleService(id) {
     var i = state.serviceIds.indexOf(id);
     if (i === -1) { if (state.serviceIds.length >= 6) return; state.serviceIds.push(id); } else state.serviceIds.splice(i, 1);
@@ -202,16 +217,39 @@
   /* ---------- изглед ---------- */
   function stepTitle(n, text) { return h('h3', { class: 'step-title' }, h('span', { class: 'step-num', text: String(n) }), text); }
 
-  function serviceStep() {
-    var sel = h('select', { id: 'f-service', 'aria-label': TXT.addMore, onchange: function (e) { if (e.target.value) toggleService(e.target.value); } },
-      h('option', { value: '', text: state.serviceIds.length ? TXT.addMore : TXT.pick }));
-    CFG.categories.forEach(function (cat) {
-      var og = h('optgroup', { label: cat.name[LANG] });
-      CFG.services.filter(function (x) { return x.cat === cat.id && state.serviceIds.indexOf(x.id) === -1; }).forEach(function (x) {
-        og.appendChild(h('option', { value: x.id, text: x.name[LANG] + ' · ' + x.dur + ' ' + TXT.min + ' · ' + money(x.price) }));
+  var pk = { cat: null, q: '', open: false };
+  function servicePicker() {
+    if (!pk.cat) pk.cat = CFG.categories[0].id;
+    var box = h('div', { class: 'pk' });
+    var search = h('input', { type: 'search', class: 'pk-search', placeholder: TXT.search, 'aria-label': TXT.search, autocomplete: 'off', value: pk.q });
+    var cats = h('div', { class: 'pk-cats', role: 'group' });
+    var list = h('div', { class: 'pk-list', role: 'list' });
+    function norm(t) { return String(t).toLowerCase(); }
+    function paint() {
+      cats.textContent = '';
+      CFG.categories.forEach(function (c) {
+        cats.appendChild(h('button', { type: 'button', class: 'pk-cat', 'aria-pressed': String(!pk.q && pk.cat === c.id),
+          onclick: function () { pk.cat = c.id; pk.q = ''; search.value = ''; paint(); } }, iconEl(c.id), h('span', { text: c.name[LANG] })));
       });
-      sel.appendChild(og);
-    });
+      list.textContent = '';
+      var items = CFG.services.filter(function (x) { return pk.q ? norm(x.name[LANG]).indexOf(pk.q) !== -1 : x.cat === pk.cat; });
+      if (!items.length) list.appendChild(h('p', { class: 'hint', text: TXT.noResults }));
+      items.forEach(function (x) {
+        var on = state.serviceIds.indexOf(x.id) !== -1;
+        list.appendChild(h('button', { type: 'button', role: 'listitem', class: 'pk-item' + (on ? ' on' : ''), 'aria-pressed': String(on),
+          onclick: function () { pk.open = false; toggleService(x.id); } },
+          h('span', { class: 'pk-i-name', text: x.name[LANG] }),
+          h('span', { class: 'pk-i-meta', text: x.dur + ' ' + TXT.min }),
+          h('span', { class: 'pk-i-price', text: money(x.price) }),
+          h('span', { class: 'pk-i-add', 'aria-hidden': 'true', text: on ? '✓' : '+' })));
+      });
+    }
+    search.addEventListener('input', function () { pk.q = norm(search.value.trim()); paint(); });
+    paint();
+    box.appendChild(search); box.appendChild(cats); box.appendChild(list);
+    return box;
+  }
+  function serviceStep() {
     var picked = h('ul', { class: 'picked-list' });
     state.serviceIds.forEach(function (id) {
       var x = svc(id);
@@ -220,11 +258,11 @@
         h('span', { class: 'pk-meta', text: x.dur + ' ' + TXT.min + ' · ' + money(x.price) }),
         h('button', { type: 'button', class: 'pk-x', 'aria-label': TXT.remove + ': ' + x.name[LANG], onclick: function () { toggleService(id); } }, '×')));
     });
-    var t = totals();
+    var has = state.serviceIds.length > 0;
+    var showPicker = !has || pk.open;
     return h('div', { class: 'step' }, stepTitle(1, TXT.s1),
-      state.serviceIds.length ? picked : h('p', { class: 'hint', text: TXT.none }),
-      state.serviceIds.length > 1 ? h('p', { class: 'pk-total' }, TXT.total + ': ', h('b', { text: fmtDur(t.dur) + ' · ' + money(t.price) })) : null,
-      state.serviceIds.length < 6 ? sel : null);
+      has ? picked : null,
+      showPicker ? servicePicker() : (state.serviceIds.length < 6 ? h('button', { type: 'button', class: 'pk-more', onclick: function () { pk.open = true; render(); } }, TXT.addMore) : null));
   }
 
   function avatar(p) {
@@ -320,7 +358,7 @@
       if (!items.length) return;
       var box = h('div', { class: 'slots', role: 'group', 'aria-label': g[0] });
       items.forEach(function (sl) {
-        box.appendChild(h('button', { class: 'slot', type: 'button', 'aria-pressed': String(state.time === sl.time), onclick: function () { state.time = sl.time; render(); setTimeout(function () { var el = document.getElementById('f-name'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 50); } }, sl.time));
+        box.appendChild(h('button', { class: 'slot', type: 'button', 'aria-pressed': String(state.time === sl.time), onclick: function () { state.time = sl.time; state.pick = sl.pick || (sl.staff && sl.staff[0]) || ''; render(); setTimeout(function () { var el = document.getElementById('f-name'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 50); } }, sl.time));
       });
       wrap.appendChild(h('p', { class: 'slot-group', text: g[0] }));
       wrap.appendChild(box);
@@ -338,25 +376,28 @@
         h('div', { class: 'cal-wrap' }, calendar(), h('div', { 'aria-live': 'polite' }, slotsPanel())));
   }
 
+  function phoneOk(v) { var d = String(v).replace(/[\s\-().]/g, ''); return /^(\+359|00359|0)8[7-9]\d{7}$/.test(d) || /^(\+359|0)[2-9]\d{6,8}$/.test(d) || /^\+\d{8,15}$/.test(d); }
   function field(id, label, type, key, extra) {
     var input = type === 'textarea' ? h('textarea', { id: id, maxlength: '500' }) : h('input', Object.assign({ id: id, type: type, required: true }, extra || {}));
     input.value = state.form[key];
-    input.addEventListener('input', function () { state.form[key] = input.value; });
-    return h('div', { class: 'field' }, h('label', { for: id, text: label }), input);
+    input.addEventListener('input', function () { state.form[key] = input.value; if (key === 'phone' && wrapF.classList.contains('bad') && phoneOk(input.value)) wrapF.classList.remove('bad'); });
+    var wrapF;
+    if (key === 'phone') input.addEventListener('blur', function () { wrapF.classList.toggle('bad', !!input.value && !phoneOk(input.value)); });
+    if (key === 'email') input.addEventListener('blur', function () { wrapF.classList.toggle('bad', !!input.value && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(input.value.trim())); });
+    wrapF = h('div', { class: 'field' }, h('label', { for: id, text: label }), input,
+      key === 'phone' ? h('small', { class: 'field-err', text: TXT.e_invalid_phone + ' ' + TXT.phoneHint }) : key === 'email' ? h('small', { class: 'field-err', text: TXT.e_invalid_email }) : null);
+    return wrapF;
   }
 
   function detailsStep() {
     var ready = state.serviceIds.length && state.date && state.time;
-    var step = h('div', { class: 'step' + (ready ? '' : ' locked') }, stepTitle(4, TXT.s4));
+    var step = h('div', { class: 'step' + (ready ? ' step-open' : ' locked') }, stepTitle(4, TXT.s4));
     if (!ready) { step.appendChild(h('p', { class: 'hint', text: TXT.pickTime })); return step; }
     var t = totals();
     var staffLabel = staffName(state.staff);
     var form = h('form', { novalidate: true, onsubmit: submit });
-    form.appendChild(h('dl', { class: 'summary' },
-      h('div', null, h('dt', { text: TXT.sumService }), h('dd', { text: state.serviceIds.map(function (id) { return svc(id).name[LANG]; }).join(' + ') })),
-      h('div', null, h('dt', { text: TXT.sumStaff }), h('dd', { text: staffLabel })),
-      h('div', null, h('dt', { text: TXT.sumWhen }), h('dd', { text: fmtDate(state.date) + ', ' + state.time })),
-      h('div', null, h('dt', { text: TXT.sumPrice }), h('dd', { text: money(t.price) + ' · ' + fmtDur(t.dur) }))));
+    if (saved && saved.name && state.form.name === saved.name) form.appendChild(h('p', { class: 'welcome-back' }, h('span', { text: TXT.welcomeBack }),
+      h('button', { type: 'button', class: 'linkish', onclick: function () { try { localStorage.removeItem('bb_client'); } catch (x) {} saved = null; state.form.name = state.form.phone = state.form.email = ''; render(); } }, TXT.forget)));
     form.appendChild(field('f-name', TXT.name, 'text', 'name', { autocomplete: 'name', maxlength: '80' }));
     form.appendChild(h('div', { class: 'field-row' },
       field('f-phone', TXT.phone, 'tel', 'phone', { autocomplete: 'tel', inputmode: 'tel' }),
@@ -369,22 +410,37 @@
     form.appendChild(h('div', { class: 'field' }, h('label', { class: 'consent', for: 'f-consent' }, cb,
       h('span', null, TXT.consent, h('a', { href: PREFIX + '/privacy.html', target: '_blank', rel: 'noopener', text: TXT.privacy })))));
     if (state.error) form.appendChild(h('p', { class: 'msg msg-err', role: 'alert', text: state.error }));
-    form.appendChild(h('button', { class: 'btn', type: 'submit', disabled: state.busy }, state.busy ? TXT.booking : TXT.book));
+    form.appendChild(h('button', { class: 'btn btn-confirm', type: 'submit', disabled: state.busy }, state.busy ? TXT.booking : TXT.confirmFor + ' ' + shortDate(state.date) + ', ' + state.time + ' →'));
     step.appendChild(form);
     return step;
   }
 
+  function calTimes(b) {
+    var p = b.date.split('-'), t = b.time.split(':').map(Number), dur = state.doneDur || 60;
+    var st = new Date(Date.UTC(+p[0], +p[1] - 1, +p[2], t[0], t[1])), en = new Date(st.getTime() + dur * 60000);
+    var f = function (d) { return d.toISOString().replace(/[-:]/g, '').slice(0, 15); };
+    return { s: f(st), e: f(en) };
+  }
   function doneView() {
-    var b = state.done;
+    var b = state.done, ct = calTimes(b), addr = (CFG.salon && CFG.salon.address && CFG.salon.address[LANG]) || 'Beauty Bar Varna';
+    var title = 'Beauty Bar Varna – ' + b.service;
+    var gcal = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) + '&dates=' + ct.s + '/' + ct.e + '&ctz=Europe/Sofia&details=' + encodeURIComponent(b.staff) + '&location=' + encodeURIComponent(addr);
+    var ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Beauty Bar Varna//BG', 'BEGIN:VEVENT', 'UID:' + Date.now() + '@beautybar',
+      'DTSTART;TZID=Europe/Sofia:' + ct.s, 'DTEND;TZID=Europe/Sofia:' + ct.e, 'SUMMARY:' + title, 'LOCATION:' + addr,
+      'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', 'DESCRIPTION:' + title, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    var icsUrl = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+    var route = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent('Beauty Bar Varna, ' + addr);
     return h('div', { class: 'done' },
+      h('div', { class: 'done-seal', 'aria-hidden': 'true', text: '✓' }),
       h('h3', { text: TXT.doneTitle }),
-      h('p', { text: TXT.doneText }),
-      h('dl', { class: 'summary' },
-        h('div', null, h('dt', { text: TXT.sumService }), h('dd', { text: b.service })),
-        h('div', null, h('dt', { text: TXT.sumStaff }), h('dd', { text: b.staff })),
-        h('div', null, h('dt', { text: TXT.sumWhen }), h('dd', { text: fmtDate(b.date) + ', ' + b.time })),
-        h('div', null, h('dt', { text: TXT.sumPrice }), h('dd', { text: b.price === '—' ? TXT.free : b.price }))),
-      h('button', { class: 'btn btn-ghost', type: 'button', onclick: function () { state.done = null; state.serviceIds = []; state.date = ''; state.time = ''; state.slots = null; state.form.note = ''; state.form.consent = false; render(); } }, TXT.another));
+      h('p', { class: 'done-when', text: fmtDate(b.date) + ' · ' + b.time }),
+      h('p', { text: b.service + ' · ' + b.staff + ' · ' + (b.price === '—' ? TXT.free : b.price) }),
+      h('p', { class: 'hint', text: TXT.doneText }),
+      h('div', { class: 'done-actions' },
+        h('a', { class: 'btn', href: gcal, target: '_blank', rel: 'noopener' }, TXT.addCal),
+        h('a', { class: 'btn btn-ghost', href: icsUrl, download: 'beauty-bar-varna.ics' }, TXT.addIcs),
+        h('a', { class: 'btn btn-ghost', href: route, target: '_blank', rel: 'noopener' }, TXT.route)),
+      h('button', { class: 'linkish', type: 'button', onclick: function () { state.done = null; state.serviceIds = []; state.date = ''; state.time = ''; state.pick = ''; state.slots = null; state.form.note = ''; state.form.consent = false; document.body.classList.remove('booked'); render(); } }, TXT.another));
   }
 
   function submit(e) {
@@ -396,13 +452,13 @@
     fetch('/api/bookings', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        serviceIds: state.serviceIds, staffId: state.staff, date: state.date, time: state.time,
+        serviceIds: state.serviceIds, staffId: state.staff === 'any' && state.pick ? state.pick : state.staff, date: state.date, time: state.time,
         name: f.name, phone: f.phone, email: f.email, note: f.note, consent: f.consent, lang: LANG, website: hp ? hp.value : '',
       }),
     }).then(function (r) { return r.json().then(function (j) { return { status: r.status, body: j }; }); })
       .then(function (r) {
         state.busy = false;
-        if (r.body && r.body.ok && r.body.booking) { state.done = r.body.booking; render(); paintServices(); paintBar(); root.scrollIntoView({ behavior: 'smooth' }); return; }
+        if (r.body && r.body.ok && r.body.booking) { try { localStorage.setItem('bb_client', JSON.stringify({ name: f.name, phone: f.phone, email: f.email })); } catch (x) {} state.doneDur = totals().dur; state.done = r.body.booking; document.body.classList.add('booked'); render(); paintServices(); paintBar(); root.scrollIntoView({ behavior: 'smooth' }); return; }
         var code = r.body && r.body.error;
         state.error = TXT['e_' + code] || TXT.e_generic;
         if (code === 'slot_taken') { state.time = ''; loadSlots(); loadDays(); }
@@ -419,28 +475,113 @@
     root.appendChild(dateStep());
     root.appendChild(detailsStep());
     if (!autoScroll) window.scrollTo(0, scrollY);
+    updateTicket();
+  }
+  var tkPrev = {};
+  function updateTicket() {
+    var rows = document.getElementById('tk-rows'), tot = document.getElementById('tk-total'), code = document.getElementById('tk-num');
+    if (!rows) return;
+    var t = totals();
+    var has = state.serviceIds.length > 0;
+    var staffTxt = '', staffNote = '';
+    if (has) {
+      if (state.staff !== 'any') staffTxt = staffName(state.staff);
+      else if (state.time && state.pick) { staffTxt = staffName(state.pick); staffNote = TXT.autoPicked; }
+      else staffTxt = TXT.anyName;
+    }
+    var data = [
+      ['svc', TXT.s1, has ? state.serviceIds.map(function (id) { return svc(id).name[LANG]; }) : null, TXT.tkPickSvc],
+      ['stf', TXT.s2, staffTxt ? [staffTxt] : null, TXT.tkWait, staffNote],
+      ['when', TXT.s3, state.date ? [tkDate(state.date) + (state.time ? ' · ' + state.time : '')] : null, TXT.tkWait],
+    ];
+    rows.textContent = '';
+    data.forEach(function (d) {
+      var key = d[2] ? d[2].join('|') + (d[4] || '') : '';
+      var changed = tkPrev[d[0]] !== key; tkPrev[d[0]] = key;
+      var dd = h('dd', { class: (d[2] ? '' : 'tk-empty') + (changed ? ' tk-anim' : '') });
+      if (d[2]) d[2].forEach(function (line) { dd.appendChild(h('span', { class: 'tk-line', text: line })); });
+      else dd.textContent = d[3];
+      if (d[4]) dd.appendChild(h('small', { class: 'tk-note', text: d[4] }));
+      rows.appendChild(h('div', { class: 'tk-row' + (d[2] ? ' on' : '') }, h('dt', { text: d[1] }), dd));
+    });
+    var totKey = t.n ? money(t.price) + ' · ' + fmtDur(t.dur) : '';
+    tot.textContent = totKey || TXT.tkWait;
+    tot.className = (totKey ? '' : 'tk-empty') + (tkPrev.tot !== totKey ? ' tk-anim' : ''); tkPrev.tot = totKey;
+    if (code) {
+      var c = 'BBV-' + (state.date ? state.date.replace(/-/g, '').replace(/^(\d{4})/, '$1-') : todayStr().slice(0, 4) + '-0000') + '-' + (state.time ? state.time.replace(':', '') : '0000');
+      if (code.textContent !== c) { code.textContent = c; code.classList.remove('tk-anim'); void code.offsetWidth; code.classList.add('tk-anim'); }
+    }
+    paintBar();
   }
 
   var bar = h('div', { class: 'sel-bar', id: 'sel-bar', hidden: true });
   document.body.appendChild(bar);
   var bookVisible = false;
+  var ticketVisible = false;
+  var mq = window.matchMedia('(max-width: 767px)');
   function paintBar() {
+    if (!CFG) return;
     var t = totals();
+    var mobile = mq.matches;
     bar.textContent = '';
-    var show = t.n > 0 && !state.done && !bookVisible;
+    var show = t.n > 0 && !state.done && (mobile ? !ticketVisible : !bookVisible);
     bar.hidden = !show;
+    bar.classList.toggle('sel-bar-m', mobile);
     document.body.classList.toggle('has-sel', show);
     if (!show) return;
-    bar.appendChild(h('div', { class: 'sel-info' }, h('b', { text: t.n + ' ' + (t.n === 1 ? TXT.proc1 : TXT.procN) }), h('span', { text: fmtDur(t.dur) + ' · ' + money(t.price) })));
-    bar.appendChild(h('a', { class: 'btn', href: '#book' }, TXT.cont + ' →'));
+    var when = state.date && state.time ? shortDate(state.date) + ', ' + state.time : t.n + ' ' + (t.n === 1 ? TXT.proc1 : TXT.procN);
+    bar.appendChild(h('div', { class: 'sel-info' }, h('b', { text: money(t.price) + ' · ' + fmtDur(t.dur) }), h('span', { text: when })));
+    if (mobile) bar.appendChild(h('button', { class: 'btn', type: 'button', onclick: function () { var tk = document.querySelector('.ticket'); if (tk) tk.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }, TXT.viewTicket));
+    else bar.appendChild(h('a', { class: 'btn', href: '#book' }, TXT.cont + ' →'));
   }
+  var tkEl = document.querySelector('.ticket');
+  if (tkEl && 'IntersectionObserver' in window) new IntersectionObserver(function (en) { ticketVisible = en[0].isIntersecting; paintBar(); }, { threshold: 0.3 }).observe(tkEl);
+  if (mq.addEventListener) mq.addEventListener('change', paintBar);
   var bk = document.getElementById('book');
   if (bk && 'IntersectionObserver' in window) new IntersectionObserver(function (en) { bookVisible = en[0].isIntersecting; paintBar(); }, { threshold: 0.1 }).observe(bk);
 
+  function openNow() {
+    var el = document.getElementById('tb-open-t'), box = document.getElementById('tb-open');
+    if (!el || !CFG.hours) return;
+    var p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Sofia', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
+      .formatToParts(new Date()).forEach(function (x) { p[x.type] = x.value; });
+    var wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday);
+    var now = p.hour + ':' + p.minute, h = CFG.hours[wd];
+    var open = h && now >= h[0] && now < h[1];
+    box.classList.toggle('is-closed', !open);
+    if (open) el.textContent = (LANG === 'en' ? 'Open now · until ' : 'Отворено сега · до ') + h[1];
+    else {
+      var nx = null, d;
+      for (d = 0; d < 8 && !nx; d++) { var hh = CFG.hours[(wd + d) % 7]; if (hh && (d > 0 || now < hh[0])) nx = [d, hh[0]]; }
+      el.textContent = nx ? (LANG === 'en' ? 'Closed · opens ' + (nx[0] === 0 ? 'today' : nx[0] === 1 ? 'tomorrow' : 'soon') + ' at ' : 'Затворено · отваряме ' + (nx[0] === 0 ? 'днес' : nx[0] === 1 ? 'утре' : 'скоро') + ' в ') + nx[1] : el.textContent;
+    }
+  }
   getJson('/api/config').then(function (c) {
-    CFG = c; state.month = todayMonth();
+    CFG = c; state.month = todayMonth(); openNow();
     renderServices(); render();
   }).catch(function () {
     root.textContent = TXT.e_generic;
   });
+
+  /* активна секция в менюто */
+  (function () {
+    var links = [].slice.call(document.querySelectorAll('.nav-links a'));
+    if (!links.length || !('IntersectionObserver' in window)) return;
+    var map = {};
+    var ind = document.querySelector('.nav-ind');
+    function moveInd(a) { if (!ind || !a) return; ind.style.width = a.offsetWidth - 28 + 'px'; ind.style.transform = 'translateX(' + (a.offsetLeft + 14) + 'px)'; ind.classList.add('on'); }
+    links.forEach(function (a) { a.addEventListener('mouseenter', function () { moveInd(a); }); });
+    var navL = document.querySelector('.nav-links');
+    if (navL) navL.addEventListener('mouseleave', function () { moveInd(document.querySelector('.nav-links a[aria-current]')); });
+    links.forEach(function (a) { var id = a.getAttribute('href').split('#')[1]; var el = id && document.getElementById(id); if (el) map[id] = a; });
+    var io = new IntersectionObserver(function (en) {
+      en.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        links.forEach(function (a) { a.removeAttribute('aria-current'); });
+        map[e.target.id].setAttribute('aria-current', 'true');
+        moveInd(map[e.target.id]);
+      });
+    }, { rootMargin: '-45% 0px -50% 0px' });
+    Object.keys(map).forEach(function (id) { io.observe(document.getElementById(id)); });
+  })();
 })();

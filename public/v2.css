@@ -1,0 +1,375 @@
+/* ===== Beauty Bar – v2: единна пропорционална мрежа + разчупен редакционен дизайн ===== */
+html { font-size: clamp(15px, calc(9.5px + .42vw), 19.5px); }
+body { font-size: 1rem; line-height: 1.65; }
+:root { --wrap: 76rem; --pad: clamp(1rem, 3vw, 2rem); }
+
+/* --- една ширина за всичко --- */
+.section, .why, .offers, .manifesto, #services, .ig-head, .cta-band, .hero-x .hero-grid, .ig .ig-track {
+  max-width: var(--wrap) !important; margin-left: auto; margin-right: auto; padding-left: var(--pad) !important; padding-right: var(--pad) !important; box-sizing: border-box; }
+.section { padding-top: clamp(3.5rem, 7vw, 6.5rem); padding-bottom: clamp(3.5rem, 7vw, 6.5rem); }
+.cta-band { width: calc(100% - 2 * var(--pad)); padding: clamp(2rem, 4vw, 3.5rem) !important; }
+.section-tint > * { max-width: none; }
+.band-soft::before, .band-soft::after { display: none; }
+
+/* --- типография: по-смели заглавия --- */
+h2 { font-size: clamp(2.2rem, 4.2vw, 3.6rem); line-height: 1.02; letter-spacing: -.015em; max-width: 16em; }
+.section:not(.narrow) > h2::after { width: 3rem; margin-top: .45em; }
+.section-lead { font-size: 1.05rem; max-width: 40em; }
+.eyebrow { font-size: .74rem; }
+
+/* --- огромни декоративни думи зад секциите --- */
+[data-word] { position: relative; isolation: isolate; }
+[data-word]::before { content: attr(data-word); position: absolute; z-index: -1; top: clamp(1rem, 3vw, 2.5rem); right: var(--pad);
+  font: italic 500 clamp(6rem, 15vw, 13rem)/1 var(--serif); color: transparent; -webkit-text-stroke: 1px rgba(163, 90, 78, .22);
+  letter-spacing: -.03em; pointer-events: none; user-select: none; }
+
+/* --- герой --- */
+.hero-x .hero-grid { grid-template-columns: 1.1fr .9fr; gap: clamp(2rem, 5vw, 5rem); padding-top: clamp(2rem, 5vw, 4.5rem) !important; padding-bottom: clamp(3rem, 6vw, 5.5rem) !important; }
+.hero-x h1 { font-size: clamp(2.8rem, 5.6vw, 5.4rem); line-height: .98; letter-spacing: -.02em; }
+.hero-x .lead { font-size: 1.1rem; }
+.arch { max-height: none; width: 100%; max-width: 30rem; }
+.hero-x::before { inset: auto !important; }
+.trust strong { font-size: 1.45rem; }
+.trust span { font-size: .8rem; }
+
+/* --- лента: по-тънка и по-елегантна --- */
+.mq { font-size: .78rem; }
+.mq .mq-a, .mq-a { font-size: 1.6rem !important; }
+
+/* --- предимства: асиметрична бенто мрежа --- */
+.why-grid { grid-template-columns: 1.25fr 1fr 1fr; grid-auto-rows: minmax(11rem, auto); gap: 1rem; margin-top: 2.5rem; }
+.why-card { padding: 1.6rem; border-radius: 1.4rem; display: flex; flex-direction: column; justify-content: flex-end; }
+.why-card:nth-child(1) { grid-row: span 2; background: var(--ink); color: #f6ece4; border: 0; justify-content: space-between;
+  background-image: radial-gradient(80% 60% at 100% 0%, rgba(212, 163, 135, .35), transparent 70%); }
+.why-card:nth-child(1) h3 { font-size: 2.1rem; color: #fff; line-height: 1.05; margin-top: auto; }
+.why-card:nth-child(1) p { color: #d9c7bd; font-size: 1.05rem; max-width: 22em; }
+.why-card:nth-child(1) .why-ico { background: rgba(255, 255, 255, .08); color: var(--sand); width: 4.5rem; height: 4.5rem; }
+.why-card:nth-child(1) .why-ico .ico { width: 2.8rem; height: 2.8rem; }
+.why-card:nth-child(1) .why-n { color: var(--sand); }
+.why-card:nth-child(4) { grid-column: span 2; flex-direction: row; align-items: center; gap: 1.4rem; background: var(--rose-soft); border-color: transparent; }
+.why-card:nth-child(4) .why-ico { flex: none; margin: 0; background: #fff; }
+.why-card:nth-child(4) h3 { margin-top: 0; }
+.why-card h3 { font-size: 1.45rem; }
+.why-card p { font-size: .95rem; }
+.why-ico { width: 3.6rem; height: 3.6rem; }
+.why-ico .ico { width: 2.2rem; height: 2.2rem; }
+
+/* --- отзиви: тъмна, контрастна секция --- */
+.band:has(#reviews) { background: var(--ink); background-image: radial-gradient(50% 80% at 90% 10%, rgba(212, 163, 135, .22), transparent 70%); }
+#reviews h2, #reviews .stars { color: #fff; }
+#reviews .stars { color: var(--sand); }
+#reviews .section-lead { color: #cdbcb2; }
+#reviews::before { -webkit-text-stroke-color: rgba(212, 163, 135, .28); }
+#reviews .reviews { gap: 1.6rem; margin-top: 2.5rem; }
+
+/* --- услуги --- */
+.svc-list .svc { min-height: 4.3rem; }
+
+/* --- записване: две колони – текст вляво, форма вдясно --- */
+#book { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.65fr); column-gap: clamp(2rem, 4vw, 4rem); align-items: start; }
+#book > h2, #book > .section-lead { grid-column: 1; max-width: none !important; margin-left: 0; margin-right: 0; }
+#book > h2 { font-size: clamp(2.2rem, 3.6vw, 3.2rem); }
+#book > .booking { grid-column: 2; grid-row: 1 / span 4; max-width: none !important; width: 100%; margin: 0; }
+#book > :not(h2):not(.section-lead):not(.booking) { grid-column: 1 / -1; }
+#book::before { right: auto; left: var(--pad); top: auto; bottom: 1rem; }
+@media (max-width: 960px) {
+  #book { display: block; }
+  .why-grid { grid-template-columns: 1fr 1fr; }
+  .why-card:nth-child(1) { grid-row: auto; grid-column: span 2; }
+  .why-card:nth-child(4) { grid-column: span 2; }
+  .hero-x .hero-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .why-grid { grid-template-columns: 1fr; }
+  .why-card:nth-child(n) { grid-column: auto; }
+  .why-card:nth-child(4) { flex-direction: column; align-items: flex-start; }
+  [data-word]::before { font-size: 5rem; }
+}
+
+/* --- хедър на линията на съдържанието --- */
+@media (min-width: 861px) {
+  .site-header { padding-left: max(var(--pad), calc((100% - var(--wrap)) / 2 + var(--pad))) !important;
+    padding-right: max(var(--pad), calc((100% - var(--wrap)) / 2 + var(--pad))) !important; background: rgba(250, 247, 242, .9); }
+}
+/* --- заглавие на героя: балансирано пренасяне --- */
+.hero-x h1 { font-size: clamp(2.6rem, 4.6vw, 4.6rem); text-wrap: balance; }
+.hero-x h1 em { text-wrap: balance; }
+
+/* ===== записване: фон до ръба + жива „бутикова бележка“ ===== */
+#book { box-shadow: 0 0 0 100vmax var(--tint); clip-path: inset(0 -100vmax); }
+#book > .book-side { grid-column: 1; }
+#book > :not(h2):not(.section-lead):not(.booking):not(.book-side) { grid-column: 1 / -1; }
+.book-side { position: sticky; top: 6rem; margin-top: 1.6rem; }
+.ticket { position: relative; background: #fffdf9; border-radius: 1.2rem 1.2rem 0 0; padding: 1.4rem 1.4rem 1.6rem; transform: rotate(-1.6deg);
+  box-shadow: 0 1.6rem 3rem -1.6rem rgba(61, 50, 44, .45); transition: transform .4s cubic-bezier(.2, .8, .2, 1); }
+.ticket:hover { transform: rotate(0deg) translateY(-3px); }
+.ticket::after { content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 10px;
+  background: radial-gradient(circle at 10px 0, transparent 7px, #fffdf9 7.5px) 0 0 / 20px 10px repeat-x; }
+.tk-head { display: flex; align-items: center; gap: .8rem; padding-bottom: 1rem; border-bottom: 1.5px dashed var(--line); }
+.tk-head img { width: 2.75rem; height: 2.75rem; border-radius: 50%; object-fit: cover; }
+.tk-head b { display: block; font: 600 1.25rem/1 var(--serif); }
+.tk-head small { color: var(--muted); font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; }
+.tk-rows { margin: .6rem 0 0; }
+.tk-row { display: grid; grid-template-columns: 6.5rem 1fr; gap: .6rem; padding: .55rem 0; border-bottom: 1px solid #f1e8de; }
+.tk-row dt { font-size: .7rem; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); padding-top: .2rem; }
+.tk-row dd { margin: 0; font-size: .92rem; color: #b9aca3; }
+.tk-row.on dd { color: var(--ink); font-weight: 600; animation: tkIn .45s ease; }
+@keyframes tkIn { from { opacity: 0; transform: translateX(6px); } }
+.tk-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 1rem; padding-top: .9rem; border-top: 1.5px dashed var(--line); }
+.tk-total span { font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+.tk-total b { font: italic 600 1.6rem var(--serif); color: var(--rose); }
+.tk-code { height: 2.2rem; margin-top: 1.1rem; opacity: .75;
+  background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 4px, var(--ink) 4px 5px, transparent 5px 9px, var(--ink) 9px 12px, transparent 12px 14px); }
+.book-perks { list-style: none; padding: 0; margin: 2.4rem 0 0; display: grid; gap: .9rem; }
+.book-perks li { display: flex; align-items: center; gap: .8rem; font-size: .95rem; }
+.book-perks .ico { width: 2.4rem; height: 2.4rem; flex: none; padding: .45rem; border-radius: 50%; background: #fff; color: var(--rose); box-sizing: border-box; }
+@media (max-width: 960px) { .book-side { position: static; margin: 1.4rem 0 2rem; } .ticket { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ticket, .tk-row.on dd { transition: none; animation: none; } }
+#book { box-shadow: none; clip-path: none; background: transparent !important; }
+#book::after { content: ""; position: absolute; z-index: -2; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); background: var(--tint); }
+#book > h2 { grid-row: 1; }
+#book > .section-lead { grid-row: 2; }
+#book > .book-side { grid-row: 3; align-self: start; }
+#book > .booking { grid-row: 1 / span 4; }
+#book { grid-template-rows: auto auto 1fr auto; }
+body { overflow-x: clip; }
+#book > .book-side { grid-column: 1 !important; } @media (max-width: 960px) { #book > .book-side { grid-column: auto !important; } }
+
+/* ===== общ мащаб: при 100% в браузъра сайтът изглежда като при ~85% ===== */
+html { font-size: clamp(14px, calc(9px + .32vw), 16.5px); }
+@media (min-width: 1024px) { body { zoom: .86; } }
+h2 { font-size: clamp(2rem, 3.4vw, 3rem); }
+.hero-x h1 { font-size: clamp(2.4rem, 4vw, 4rem); }
+[data-word]::before { font-size: clamp(5rem, 12vw, 10rem); }
+@media (min-width: 1024px) { #book::after { width: calc(100vw / .86); } }
+:root { --wrap: 90rem; }
+.hero-x .hero-grid { grid-template-columns: 1.15fr .85fr; }
+.arch { max-width: 34rem; }
+.mq { padding: .8rem 0 .7rem; }
+.mq-big b { font-size: clamp(1.15rem, 1.8vw, 1.55rem); font-weight: 500; }
+.mq-big svg { width: 1.1rem; height: 1.1rem; }
+.mq-dot { margin: 0 1.2rem; width: 5px; height: 5px; }
+.mq-b { margin-top: .6rem; padding-top: .6rem; }
+
+/* ===== четим базов мащаб (без zoom) ===== */
+@media (min-width: 1024px) { body { zoom: 1; } #book::after { width: 100vw; } }
+html { font-size: clamp(15px, calc(12px + .25vw), 17px); }
+body { font-size: 1rem; }
+:root { --wrap: 78rem; }
+
+/* ===== меню: сегментиран панел + активна секция ===== */
+@media (min-width: 861px) {
+  .nav { gap: 14px; }
+  .nav-links { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px; background: #fff; border: 1px solid var(--line);
+    box-shadow: 0 6px 18px -14px rgba(61, 50, 44, .5); }
+  .nav-links a { padding: .5rem 1rem; border-radius: 999px; font-size: .93rem; color: var(--muted); transition: background .25s, color .25s; }
+  .nav-links a::after { display: none; }
+  .nav-links a:hover { color: var(--ink); background: var(--tint); }
+  .nav-links a[aria-current] { background: var(--ink); color: #fff; }
+  .nav .btn-small { padding: .62rem 1.3rem; font-size: .93rem; }
+}
+@media (max-width: 860px) { .nav-links { display: contents; } }
+
+/* ===== билет: двустранно подравняване, празни състояния, код ===== */
+.tk-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.tk-row dt { flex: none; }
+.tk-row dd { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: .15rem; }
+.tk-line { display: block; }
+.tk-empty { font-style: italic; font-weight: 400 !important; color: #b5a69c !important; font-family: var(--serif); font-size: 1rem; }
+.tk-note { font-size: .72rem; font-style: italic; color: var(--gold); font-weight: 400; }
+.tk-total b.tk-empty, #tk-total.tk-empty { font-size: 1.05rem; }
+.tk-anim { animation: tkUp .45s cubic-bezier(.2, .8, .2, 1); }
+@keyframes tkUp { from { opacity: 0; transform: translateY(6px); } }
+.tk-row.on dd { animation: none; }
+.tk-num { display: block; margin-top: .45rem; text-align: center; font: 500 .72rem/1 ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .28em; color: var(--muted); }
+
+/* ===== избран час: ясен активен стил ===== */
+.slot[aria-pressed=true] { background: var(--ink) !important; color: #fff !important; border-color: var(--ink) !important;
+  box-shadow: 0 0 0 3px var(--bg), 0 0 0 4.5px var(--gold), 0 10px 22px -12px rgba(61, 50, 44, .8); transform: translateY(-1px); }
+
+/* ===== стъпка 4: плавно разгръщане ===== */
+.step-open form { animation: stepIn .55s cubic-bezier(.2, .8, .2, 1); }
+@keyframes stepIn { from { opacity: 0; transform: translateY(12px); } }
+.btn-confirm { width: 100%; justify-content: center; min-height: 3.4rem; font-size: 1.02rem; margin-top: .6rem; background: var(--ink); }
+.btn-confirm:hover { background: var(--rose); }
+
+/* ===== мобилна плаваща лента ===== */
+.sel-bar-m { left: 12px !important; right: 12px !important; bottom: calc(12px + env(safe-area-inset-bottom)) !important; transform: none !important;
+  width: auto !important; border-radius: 18px !important; padding: 10px 10px 10px 16px !important; }
+.sel-bar-m .sel-info b { font-size: 1rem; }
+.sel-bar-m .btn { min-height: 44px; padding: 0 1.1rem; font-size: .92rem; }
+
+/* ===== мобилно: билетът е компактен и не е завъртян ===== */
+@media (max-width: 767px) {
+  .ticket { transform: none; padding: 1.1rem 1.1rem 1.3rem; }
+  .book-perks { margin-top: 1.6rem; }
+  .booking { padding: 1rem !important; }
+}
+
+/* ===================== ХЕДЪР v3 ===================== */
+.topbar { background: var(--ink); color: #e9dcd2; font-size: .78rem; letter-spacing: .04em; }
+.topbar-in { max-width: var(--wrap); margin: 0 auto; padding: .5rem var(--pad); display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.tb-open { display: inline-flex; align-items: center; gap: .55rem; }
+.tb-open.is-closed .dot-live { background: #c98a6b; animation: none; box-shadow: none; }
+.tb-mid { font: italic 500 .95rem var(--serif); color: var(--sand); letter-spacing: .02em; }
+.tb-phone { display: inline-flex; align-items: center; gap: .45rem; color: #fff; text-decoration: none; font-weight: 600; letter-spacing: .06em; }
+.tb-phone svg { width: .95rem; height: .95rem; color: var(--sand); }
+.tb-phone:hover { color: var(--sand); }
+@media (max-width: 860px) { .tb-mid { display: none; } .topbar { font-size: .74rem; } }
+
+.site-header { border-bottom: 1px solid transparent; transition: padding .3s, box-shadow .3s, border-color .3s, background .3s; }
+.site-header { padding-top: 1rem !important; padding-bottom: 1rem !important; }
+/* бранд */
+.brand { gap: .8rem !important; }
+.brand-ring { position: relative; display: grid; place-items: center; width: 3.3rem; height: 3.3rem; border-radius: 50%; padding: 3px;
+  background: conic-gradient(from 210deg, #e7c89f, var(--gold), #f3e2c7, #a77b45, #e7c89f); box-shadow: 0 8px 20px -10px rgba(139, 98, 50, .7); }
+.brand-ring .brand-logo { width: 100%; height: 100%; border-radius: 50%; border: 2px solid #fffdf9; object-fit: cover; margin: 0; }
+.brand-txt { display: flex; flex-direction: column; line-height: 1; }
+.brand-txt b { font: 500 1.55rem/1 var(--serif); color: var(--ink); letter-spacing: .01em; }
+.brand-txt small { margin-top: .32rem; font: 600 .62rem/1 var(--sans); letter-spacing: .42em; text-transform: uppercase; color: var(--gold); }
+/* меню: редакционно, номерирано, плъзгаща се линия */
+@media (min-width: 861px) {
+  .nav-links { position: relative; background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; gap: .2rem !important; counter-reset: nv; }
+  .nav-links a { counter-increment: nv; position: relative; padding: .7rem .9rem !important; background: none !important; color: var(--ink) !important;
+    font-size: .95rem !important; letter-spacing: .01em; border-radius: 0 !important; transition: color .25s; }
+  .nav-links a::before { content: "0" counter(nv); position: absolute; top: .15rem; right: .15rem; font: italic 500 .7rem/1 var(--serif); color: var(--gold); opacity: .9; }
+  .nav-links a:hover, .nav-links a[aria-current] { color: var(--rose) !important; }
+  .nav-ind { position: absolute; left: 0; bottom: .15rem; height: 2px; width: 0; border-radius: 2px; opacity: 0;
+    background: linear-gradient(90deg, transparent, var(--gold) 20%, var(--gold) 80%, transparent);
+    transition: transform .45s cubic-bezier(.2, .8, .2, 1), width .45s cubic-bezier(.2, .8, .2, 1), opacity .3s; }
+  .nav-ind.on { opacity: 1; }
+  .nav-ind::after { content: "✦"; position: absolute; left: 50%; top: -.42rem; transform: translateX(-50%); font-size: .55rem; color: var(--gold); }
+  .nav { gap: 1.4rem !important; }
+  .nav .btn-small { display: inline-flex; align-items: center; gap: .6rem; padding: .7rem .8rem .7rem 1.4rem !important; font-size: .95rem !important; }
+  .nav .btn-small::after { content: "→"; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: rgba(255, 255, 255, .18);
+    transition: transform .3s; }
+  .nav .btn-small:hover::after { transform: translateX(3px) rotate(-45deg); }
+  .lang-switch { border-color: var(--line) !important; background: #fffdf9 !important; }
+}
+@media (max-width: 860px) { .nav-ind { display: none; } .brand-txt b { font-size: 1.3rem; } .brand-ring { width: 2.8rem; height: 2.8rem; } }
+@media (min-width: 861px) { .nav-links a::before { font-size: .82rem; top: .05rem; right: 0; } .nav-links a { padding-right: 1.25rem !important; } }
+
+/* ---- меню: изчистено, без номера ---- */
+@media (min-width: 861px) {
+  .nav-links a::before { content: none !important; }
+  .nav-links { gap: .4rem !important; }
+  .nav-links a { padding: .6rem 1rem !important; font-size: .98rem !important; color: var(--muted) !important; font-weight: 500; }
+  .nav-links a:hover, .nav-links a[aria-current] { color: var(--ink) !important; }
+  .nav-ind { height: 1.5px; bottom: .2rem; background: var(--rose); }
+  .nav-ind::after { content: none; }
+}
+
+/* ---- лого: изрязаният знак B + балерина, метален розово-златен ---- */
+.brand-mark { display: block; width: 2.9rem; height: 3.5rem; flex: none;
+  background: linear-gradient(160deg, #c9a067 0%, #e8cfa3 30%, #b07a52 55%, #a35a4e 100%);
+  -webkit-mask: url(/img/mark.png) center / contain no-repeat; mask: url(/img/mark.png) center / contain no-repeat;
+  filter: drop-shadow(0 4px 6px rgba(139, 98, 50, .25)); transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+.brand:hover .brand-mark { transform: rotate(-4deg) scale(1.06); }
+.brand { position: relative; }
+.brand-txt { padding-left: .9rem; border-left: 1px solid var(--line); }
+.brand-txt b { font-size: 1.5rem; }
+@media (max-width: 860px) { .brand-mark { width: 2.3rem; height: 2.8rem; } .brand-txt { padding-left: .7rem; } }
+.brand-mark { width: 3.3rem; height: 4rem; background: linear-gradient(165deg, #9c6b3c 0%, #c4955a 35%, #8f4f43 70%, #6e3a32 100%); filter: none; }
+@media (max-width: 860px) { .brand-mark { width: 2.6rem; height: 3.1rem; } }
+
+/* ===== стъпка 1: визуален избор на услуга ===== */
+.pk { border: 1px solid var(--line); border-radius: 1.1rem; background: #fffdf9; padding: .9rem; }
+.pk-search { width: 100%; box-sizing: border-box; min-height: 2.9rem; border: 1px solid var(--line); border-radius: 999px; padding: .6rem 1rem .6rem 2.6rem; font: inherit; font-size: .95rem;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23a35a4e' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='14' cy='14' r='8'/%3E%3Cpath d='M20 20l6 6'/%3E%3C/svg%3E") no-repeat .95rem 50% / 1rem; }
+.pk-search:focus { outline: none; border-color: var(--rose); box-shadow: 0 0 0 3px var(--rose-soft); }
+.pk-cats { display: flex; gap: .45rem; margin: .8rem 0; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.pk-cats::-webkit-scrollbar { display: none; }
+.pk-cat { flex: none; display: inline-flex; align-items: center; gap: .45rem; padding: .5rem .9rem; border-radius: 999px; border: 1px solid var(--line); background: #fff;
+  font: inherit; font-size: .86rem; color: var(--ink); cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
+.pk-cat .tab-ico { width: 1.1rem; height: 1.1rem; }
+.pk-cat:hover { border-color: var(--sand); }
+.pk-cat[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.pk-cat[aria-pressed=true] .tab-ico { color: var(--sand); }
+.pk-list { display: grid; gap: .4rem; max-height: 19rem; overflow-y: auto; padding-right: .25rem; scrollbar-width: thin; scrollbar-color: var(--blush) transparent; }
+.pk-item { display: grid; grid-template-columns: 1fr auto auto 2rem; align-items: center; gap: .9rem; width: 100%; text-align: left; cursor: pointer;
+  padding: .7rem .7rem .7rem 1rem; border-radius: .8rem; border: 1px solid transparent; background: #fff; font: inherit; color: var(--ink);
+  transition: border-color .2s, background .2s, transform .2s; }
+.pk-item:hover { border-color: var(--blush); transform: translateX(2px); }
+.pk-i-name { font-size: .95rem; line-height: 1.3; }
+.pk-i-meta { font-size: .8rem; color: var(--muted); white-space: nowrap; }
+.pk-i-price { font-weight: 600; white-space: nowrap; min-width: 3.2rem; text-align: right; }
+.pk-i-add { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; border: 1.5px solid var(--blush); color: var(--rose); font-size: 1.1rem; line-height: 1;
+  transition: background .2s, color .2s, border-color .2s; }
+.pk-item:hover .pk-i-add { background: var(--rose); color: #fff; border-color: var(--rose); }
+.pk-item.on { background: var(--rose-soft); }
+.pk-item.on .pk-i-add { background: var(--ink); border-color: var(--ink); color: #fff; font-size: .85rem; }
+.pk-more { width: 100%; margin-top: .6rem; min-height: 3rem; border: 1.5px dashed var(--blush); border-radius: .9rem; background: transparent; color: var(--rose);
+  font: inherit; font-weight: 600; cursor: pointer; transition: background .2s, border-color .2s; }
+.pk-more:hover { background: #fffdf9; border-color: var(--rose); }
+@media (max-width: 600px) {
+  .pk { padding: .7rem; }
+  .pk-item { grid-template-columns: 1fr auto 2rem; row-gap: .15rem; }
+  .pk-i-meta { grid-column: 1; grid-row: 2; }
+  .pk-i-price { grid-column: 2; grid-row: 1 / span 2; }
+  .pk-i-add { grid-column: 3; grid-row: 1 / span 2; }
+}
+
+/* ===== стъпките като пътека ===== */
+.booking .step { position: relative; padding-left: 3rem; margin-bottom: 1.6rem; }
+.booking .step::before { content: ""; position: absolute; left: .95rem; top: 2.2rem; bottom: -1.4rem; width: 1px; background: linear-gradient(var(--blush), var(--line)); }
+.booking .step:last-child::before { display: none; }
+.booking .step-title { position: static; margin-bottom: .8rem; }
+.booking .step-num { position: absolute; left: 0; top: 0; width: 1.9rem !important; height: 1.9rem !important; font-size: .9rem !important;
+  display: grid !important; place-items: center; border-radius: 50%; }
+.booking .step.locked { opacity: 1; }
+.booking .step.locked .step-num { background: #fff !important; color: #b5a69c !important; border: 1px dashed #d8c9bc; }
+.booking .step.locked .step-title { color: #a8998e; }
+.booking .step.locked .hint { font-style: italic; font-family: var(--serif); font-size: 1rem; color: #b5a69c; margin: -.3rem 0 0; }
+.booking .step.locked .staff-list, .booking .step.locked .chosen { opacity: .45; pointer-events: none; }
+@media (max-width: 600px) { .booking .step { padding-left: 2.5rem; } }
+@media (min-width: 601px) { .pk-cats { flex-wrap: wrap; overflow: visible; } } .pk-item { min-height: 0; padding-top: .6rem; padding-bottom: .6rem; } .tk-head .brand-mark { width: 2.4rem; height: 2.9rem; }
+
+/* ---- довършителни поправки ---- */
+.tk-empty { font-feature-settings: "locl" 0 !important; }
+:lang(bg) .tk-empty, :lang(bg) .hint { font-feature-settings: "locl" 0 !important; }
+#book::before { display: none; }
+.booking .step.locked .staff-list, .booking .step.locked .chosen { display: none; }
+.pk-cats { justify-content: flex-start; }
+.pk-cat { padding: .45rem .8rem; font-size: .84rem; }
+.tk-empty, #tk-total.tk-empty { font-family: var(--sans) !important; font-style: normal !important; font-size: .85rem !important; color: #b9aba1 !important; letter-spacing: .01em; }
+
+/* ===== Google бутон в отзивите ===== */
+.g-cta { margin: 1.2rem 0 0; }
+.g-cta .btn { gap: .7rem; }
+.g-logo { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; font: 700 1rem/1 Arial, sans-serif;
+  background: conic-gradient(#ea4335 0 25%, #fbbc05 0 50%, #34a853 0 75%, #4285f4 0); color: #fff; }
+
+/* ===== хедър: смаляване при скрол ===== */
+.site-header.scrolled { padding-top: .45rem !important; padding-bottom: .45rem !important; background: rgba(250, 247, 242, .94) !important; }
+.site-header .brand-mark, .site-header .brand-txt b { transition: width .3s, height .3s, font-size .3s; }
+.site-header.scrolled .brand-mark { width: 2.5rem; height: 3rem; }
+.site-header.scrolled .brand-txt b { font-size: 1.25rem; }
+.site-header.scrolled .brand-txt small { opacity: 0; height: 0; margin: 0; overflow: hidden; }
+.brand-txt small { transition: opacity .25s; }
+@media (min-width: 861px) {
+  .nav-ind { height: 2px !important; background: linear-gradient(90deg, var(--gold), var(--rose)) !important; border-radius: 2px; }
+}
+
+/* ===== формуляр: добре дошли отново + грешки на живо ===== */
+.welcome-back { display: flex; justify-content: space-between; align-items: center; gap: 1rem; background: var(--rose-soft); border-radius: .8rem; padding: .7rem 1rem; font-size: .92rem; margin: 0 0 1rem; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--rose); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.field-err { display: none; color: #b03a2e; font-size: .8rem; margin-top: .3rem; }
+.field.bad input { border-color: #c0574a !important; box-shadow: 0 0 0 3px rgba(192, 87, 74, .12); }
+.field.bad .field-err { display: block; }
+
+/* ===== екран „Готово“ ===== */
+.done { text-align: center; padding: 1.5rem .5rem; animation: stepIn .6s cubic-bezier(.2, .8, .2, 1); }
+.done-seal { width: 4rem; height: 4rem; margin: 0 auto 1rem; border-radius: 50%; display: grid; place-items: center; font-size: 1.8rem; color: #fff;
+  background: linear-gradient(145deg, var(--gold), var(--rose)); box-shadow: 0 0 0 6px var(--rose-soft); animation: pop .6s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes pop { from { transform: scale(.3); opacity: 0; } }
+.done h3 { font-size: 2rem; margin-bottom: .3rem; }
+.done-when { font: italic 500 1.35rem var(--serif); color: var(--rose); margin: 0 0 .4rem; }
+.done-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin: 1.4rem 0 1.2rem; }
+/* билетът се „откъсва“ и става потвърждение */
+body.booked .ticket { animation: tear 1s cubic-bezier(.2, .8, .2, 1) both; }
+body.booked .ticket::before { content: "✓ " attr(data-ok); position: absolute; top: 1.2rem; right: 1rem; padding: .3rem .7rem; border: 2px solid var(--rose);
+  color: var(--rose); border-radius: .4rem; font: 700 .72rem var(--sans); letter-spacing: .16em; text-transform: uppercase; transform: rotate(8deg); animation: stamp .5s .7s both; }
+@keyframes tear { 0% { transform: rotate(-1.6deg); } 35% { transform: rotate(3deg) translateY(-8px); } 100% { transform: rotate(-2.5deg) translateY(0); } }
+@keyframes stamp { from { opacity: 0; transform: rotate(8deg) scale(2); } }
+@media (prefers-reduced-motion: reduce) { body.booked .ticket, .done, .done-seal { animation: none; } }
+.done h3 { color: var(--ink) !important; } body.booked .ticket::before { top: auto; bottom: 4.6rem; right: 1.2rem; background: rgba(255,253,249,.85); }
