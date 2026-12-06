@@ -638,7 +638,7 @@ async function api(req, env, ctx, url) {
     ).run();
     if (!res.meta || !res.meta.changes) return json(env, 409, { error: 'slot_taken' });
     ctx.waitUntil(notifyBooking(env, booking));
-    return json(env, 201, { ok: true, booking: publicBooking(booking, booking.lang) });
+    return json(env, 201, { ok: true, booking: { ...publicBooking(booking, booking.lang), token: booking.token } });
   }
 
   if (p === '/api/cancel') {

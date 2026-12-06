@@ -12,7 +12,7 @@
       privacy: 'Политика за поверителност', book: 'Потвърди записването', booking: 'Изпращане…',
       sumService: 'Услуга', sumStaff: 'Специалист', sumWhen: 'Дата и час', sumPrice: 'Цена', min: 'мин.', free: 'Безплатно',
       doneTitle: 'Часът е записан!', doneText: 'Изпратихме потвърждение на имейла ви. Ако не го виждате, проверете в „Спам“.',
-      another: 'Запиши друг час', at: 'в', addCal: 'Добави в Google Календар', addIcs: 'Добави в календара (iPhone / Outlook)', route: 'Упътване до салона', welcomeBack: 'Добре дошли отново! Попълнихме данните ви.', forget: 'Не съм аз', phoneHint: 'Напр. 0888 123 456 или +359 888 123 456',
+      another: 'Запиши друг час', at: 'в', addCal: 'Добави в Google Календар', addIcs: 'iPhone / Outlook', doneHi: 'Очакваме ви, {name}!', doneSub: 'Часът ви е записан.', doneDur: 'Продължителност', doneWhere: 'Къде', doneMail: 'Потвърждение изпратихме на {email}. Ако не го виждате, проверете в „Спам“.', doneCancel: 'Не можете да дойдете? Отменете часа', doneCall: 'Въпроси?', route: 'Упътване до салона', welcomeBack: 'Добре дошли отново! Попълнихме данните ви.', forget: 'Не съм аз', phoneHint: 'Напр. 0888 123 456 или +359 888 123 456',
       e_slot_taken: 'Този час току-що беше зает. Моля, изберете друг.',
       e_invalid_name: 'Моля, въведете име.', e_invalid_phone: 'Невалиден телефонен номер.', e_invalid_email: 'Невалиден имейл адрес.',
       e_consent_required: 'Необходимо е съгласие за обработка на данните.', e_too_many: 'Твърде много опити. Опитайте по-късно.',
@@ -31,7 +31,7 @@
       privacy: 'Privacy policy', book: 'Confirm booking', booking: 'Sending…',
       sumService: 'Service', sumStaff: 'Specialist', sumWhen: 'Date & time', sumPrice: 'Price', min: 'min', free: 'Free',
       doneTitle: 'Appointment booked!', doneText: 'We sent a confirmation to your email. If you cannot see it, check your spam folder.',
-      another: 'Book another', at: 'at', addCal: 'Add to Google Calendar', addIcs: 'Add to calendar (iPhone / Outlook)', route: 'Directions to the salon', welcomeBack: 'Welcome back! We filled in your details.', forget: 'Not me', phoneHint: 'E.g. 0888 123 456 or +359 888 123 456',
+      another: 'Book another', at: 'at', addCal: 'Add to Google Calendar', addIcs: 'iPhone / Outlook', doneHi: 'See you soon, {name}!', doneSub: 'Your appointment is booked.', doneDur: 'Duration', doneWhere: 'Where', doneMail: 'We sent a confirmation to {email}. If you cannot see it, check your spam folder.', doneCancel: 'Can’t make it? Cancel the appointment', doneCall: 'Questions?', route: 'Directions to the salon', welcomeBack: 'Welcome back! We filled in your details.', forget: 'Not me', phoneHint: 'E.g. 0888 123 456 or +359 888 123 456',
       e_slot_taken: 'That time was just taken. Please choose another.',
       e_invalid_name: 'Please enter your name.', e_invalid_phone: 'Invalid phone number.', e_invalid_email: 'Invalid email address.',
       e_consent_required: 'Consent to data processing is required.', e_too_many: 'Too many attempts. Please try later.',
@@ -75,7 +75,8 @@
   }
   function tkDate(date) {
     var p = date.split('-').map(Number);
-    return new Intl.DateTimeFormat(LANG === 'en' ? 'en-GB' : 'bg-BG', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(p[0], p[1] - 1, p[2])));
+    var wd = new Intl.DateTimeFormat(LANG === 'en' ? 'en-GB' : 'bg-BG', { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(p[0], p[1] - 1, p[2])));
+    return wd.replace('.', '') + ', ' + shortDate(date);
   }
   function fmtDate(date) {
     var p = date.split('-').map(Number);
@@ -435,17 +436,38 @@
       'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', 'DESCRIPTION:' + title, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
     var icsUrl = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
     var route = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent('Beauty Bar Varna, ' + addr);
+    var dur = state.doneDur || 60, tt = b.time.split(':').map(Number), endMin = tt[0] * 60 + tt[1] + dur;
+    var end = String(Math.floor(endMin / 60)).padStart(2, '0') + ':' + String(endMin % 60).padStart(2, '0');
+    var first = (state.form.name || '').trim().split(/\s+/)[0];
+    var phone = (CFG.salon && CFG.salon.phone) || '';
+    var p = b.date.split('-').map(Number);
+    var dayName = new Intl.DateTimeFormat(LANG === 'en' ? 'en-GB' : 'bg-BG', { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(p[0], p[1] - 1, p[2])));
+    var MONTHS = LANG === 'en' ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+      : ['януари', 'февруари', 'март', 'април', 'май', 'юни', 'юли', 'август', 'септември', 'октомври', 'ноември', 'декември'];
+    var dateTxt = dayName.charAt(0).toUpperCase() + dayName.slice(1) + ', ' + p[2] + ' ' + MONTHS[p[1] - 1];
+    function row(label, value) { return h('div', { class: 'dn-row' }, h('span', { text: label }), value); }
+    var reset = function () { state.done = null; state.serviceIds = []; state.date = ''; state.time = ''; state.pick = ''; state.slots = null; state.form.note = ''; state.form.consent = false; document.body.classList.remove('booked'); render(); };
     return h('div', { class: 'done' },
       h('div', { class: 'done-seal', 'aria-hidden': 'true', text: '✓' }),
-      h('h3', { text: TXT.doneTitle }),
-      h('p', { class: 'done-when', text: fmtDate(b.date) + ' · ' + b.time }),
-      h('p', { text: b.service + ' · ' + b.staff + ' · ' + (b.price === '—' ? TXT.free : b.price) }),
-      h('p', { class: 'hint', text: TXT.doneText }),
+      h('h3', { text: first ? TXT.doneHi.replace('{name}', first) : TXT.doneTitle }),
+      h('p', { class: 'done-sub', text: TXT.doneSub }),
+      h('div', { class: 'dn-card' },
+        h('div', { class: 'dn-when' }, h('b', { text: dateTxt }), h('span', { text: b.time + ' – ' + end })),
+        h('div', { class: 'dn-rows' },
+          row(TXT.sumService, h('b', { text: b.service })),
+          row(TXT.sumStaff, h('b', { text: b.staff })),
+          row(TXT.doneDur, h('b', { text: dur + ' ' + TXT.min })),
+          row(TXT.sumPrice, h('b', { text: b.price === '—' ? TXT.free : b.price })),
+          row(TXT.doneWhere, h('b', null, addr, h('a', { href: route, target: '_blank', rel: 'noopener', text: TXT.route }))))),
       h('div', { class: 'done-actions' },
         h('a', { class: 'btn', href: gcal, target: '_blank', rel: 'noopener' }, TXT.addCal),
-        h('a', { class: 'btn btn-ghost', href: icsUrl, download: 'beauty-bar-varna.ics' }, TXT.addIcs),
-        h('a', { class: 'btn btn-ghost', href: route, target: '_blank', rel: 'noopener' }, TXT.route)),
-      h('button', { class: 'linkish', type: 'button', onclick: function () { state.done = null; state.serviceIds = []; state.date = ''; state.time = ''; state.pick = ''; state.slots = null; state.form.note = ''; state.form.consent = false; document.body.classList.remove('booked'); render(); } }, TXT.another));
+        h('a', { class: 'btn btn-ghost', href: icsUrl, download: 'beauty-bar-varna.ics' }, TXT.addIcs)),
+      h('p', { class: 'done-mail', text: state.form.email ? TXT.doneMail.replace('{email}', state.form.email) : TXT.doneText }),
+      h('p', { class: 'done-help' },
+        b.token ? h('a', { href: (LANG === 'en' ? '/en' : '') + '/cancel.html?token=' + encodeURIComponent(b.token), text: TXT.doneCancel }) : null,
+        b.token && phone ? h('span', { 'aria-hidden': 'true', text: ' · ' }) : null,
+        phone ? h('a', { href: 'tel:' + phone.replace(/[^\d+]/g, ''), text: TXT.doneCall + ' ' + phone }) : null),
+      h('button', { class: 'linkish', type: 'button', onclick: reset }, TXT.another));
   }
 
   function submit(e) {

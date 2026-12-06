@@ -373,3 +373,22 @@ body.booked .ticket::before { content: "✓ " attr(data-ok); position: absolute;
 @keyframes stamp { from { opacity: 0; transform: rotate(8deg) scale(2); } }
 @media (prefers-reduced-motion: reduce) { body.booked .ticket, .done, .done-seal { animation: none; } }
 .done h3 { color: var(--ink) !important; } body.booked .ticket::before { top: auto; bottom: 4.6rem; right: 1.2rem; background: rgba(255,253,249,.85); }
+/* потвърждение след записване – „билет“ за посещението */
+.done-sub { color: var(--muted); margin: 0 0 1.2rem; }
+.dn-card { max-width: 440px; margin: 0 auto; text-align: left; background: #fff; border-radius: 1.1rem; overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--line); }
+.dn-when { background: var(--ink); color: #fff; padding: 1rem 1.2rem .95rem; display: flex; justify-content: space-between; align-items: baseline; gap: .8rem; flex-wrap: wrap; position: relative; }
+.dn-when::after { content: ""; position: absolute; left: .9rem; right: .9rem; bottom: -1px; border-bottom: 2px dashed var(--line); }
+.dn-when b { font: 500 1.35rem/1.1 var(--serif); }
+.dn-when span { font: 500 1.35rem/1.1 var(--serif); color: var(--gold); white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.dn-rows { padding: .35rem 1.2rem .6rem; }
+.dn-row { display: grid; grid-template-columns: 9.6em minmax(0, 1fr); gap: .8rem; padding: .6rem 0; border-top: 1px solid var(--tint); font-size: .95rem; }
+.dn-row:first-child { border-top: 0; }
+.dn-row > span { color: var(--muted); }
+.dn-row b { font-weight: 600; }
+.dn-row a { display: block; font-weight: 600; color: var(--rose); margin-top: .15rem; font-size: .88rem; }
+.done .done-actions { margin: 1.3rem 0 .9rem; }
+.done-mail { color: var(--muted); font-size: .88rem; max-width: 440px; margin: 0 auto .5rem; }
+.done-help { font-size: .88rem; margin: 0 0 1rem; }
+.done-help a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
+.done-help a:hover { color: var(--rose); }
+@media (max-width: 480px) { .dn-row { grid-template-columns: 1fr; gap: .1rem; } .done .done-actions .btn { flex: 1 1 100%; } }
