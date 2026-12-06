@@ -3,7 +3,7 @@
  * Данни: Cloudflare D1 (binding DB). Статични файлове: env.ASSETS.
  *
  * Променливи/тайни (wrangler secret put ...):
- *   ADMIN_PASSWORD, RESEND_API_KEY, MAIL_FROM, NOTIFY_EMAIL, SITE_URL, NOINDEX
+ *   ADMIN_USER (по подразбиране beautybar), ADMIN_PASSWORD, RESEND_API_KEY, MAIL_FROM, NOTIFY_EMAIL, SITE_URL, NOINDEX
  */
 import config from './config.json';
 import catalog from './services.json';
@@ -351,18 +351,21 @@ async function adminOk(req, env) {
   const ipKey = 'adminfail:' + clientIp(req);
   const fails = (hits.get(ipKey) || []).filter((t) => Date.now() - t < 900000);
   if (fails.length >= 15) return false;
-  const ok = await checkPw(h, pw);
+  const ok = await checkPw(h, pw, env);
   if (!ok) rateLimited(ipKey, 1e9, 900000);
   return ok;
 }
-async function checkPw(h, pw) {
+async function checkPw(h, pw, env) {
   let decoded;
   try {
     decoded = new TextDecoder().decode(Uint8Array.from(atob(h.slice(6)), (c) => c.charCodeAt(0)));
   } catch (e) { return false; }
-  const given = decoded.split(':').slice(1).join(':');
-  const a = await sha256(given);
-  const b = await sha256(pw);
+  const i = decoded.indexOf(':');
+  // потребител: ADMIN_USER (по подразбиране „beautybar“), без значение главни/малки букви
+  const user = decoded.slice(0, i).trim().toLowerCase();
+  const given = decoded.slice(i + 1);
+  const a = await sha256(user + '\n' + given);
+  const b = await sha256(String(env.ADMIN_USER || 'beautybar').trim().toLowerCase() + '\n' + pw);
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
   return diff === 0;

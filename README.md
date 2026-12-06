@@ -8,7 +8,7 @@
 node build.js
 ADMIN_PASSWORD=парола node server.js     # PowerShell: $env:ADMIN_PASSWORD="парола"; node server.js
 ```
-Сайт: http://localhost:3000 · Админ: http://localhost:3000/admin (потребител: каквото и да е, парола: ADMIN_PASSWORD)
+Сайт: http://localhost:3000 · Админ: http://localhost:3000/admin (потребител: beautybar, парола: ADMIN_PASSWORD)
 
 ## Къде се редактира какво
 
@@ -32,7 +32,7 @@ ADMIN_PASSWORD=парола node server.js     # PowerShell: $env:ADMIN_PASSWORD
 
 ## Админ панел „График“ (/admin)
 
-Общ вход с паролата `ADMIN_PASSWORD`. Работи на компютър и телефон.
+Вход: потребител `beautybar` (или стойността на `ADMIN_USER`) и парола `ADMIN_PASSWORD`. Работи на компютър и телефон.
 
 - **Ден / Седмица / Списък** – часовете по служителки (цветове), линия „сега“, натовареност и оборот.
 - **Клик в празно място** → нов час или затваряне на време оттам. **Клик върху час** → детайли, обаждане/SMS, премести, редактирай, отмени (по желание с имейл до клиентката; има „Върни“).
