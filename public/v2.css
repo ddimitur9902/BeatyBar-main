@@ -433,3 +433,24 @@ body.booked .ticket::before { content: "✓ " attr(data-ok); position: absolute;
 .booking .step.done::before { background: linear-gradient(var(--gold), var(--blush)); }
 @media (prefers-reduced-motion: reduce) { .slots-fresh .slots .slot { animation: none; } }
 .slots-head strong { flex-basis: 100%; font-size: 1.25rem; }
+
+/* ===== дълъг списък с часове: календарът остава на място, часовете по 4 ===== */
+@media (min-width: 761px) {
+  .cal-wrap { grid-template-columns: 360px 1fr; overflow: clip; align-items: start;
+    background: linear-gradient(90deg, var(--ink) 360px, #fff 360px); }
+  .cal-wrap > :first-child { position: sticky; top: 84px; align-self: start; background-color: transparent; }
+  .cal-wrap > :first-child .cal-legend { margin-top: 14px; }
+  .cal-wrap > :last-child { align-self: stretch; }
+  .slots { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+  .slot { min-height: 40px; font-size: .88rem; padding: 0 4px; }
+}
+@media (min-width: 761px) {
+  .cal-wrap > :first-child { background: none !important; }
+  .cal-wrap { background: radial-gradient(420px 260px at 340px 0, rgba(232, 196, 178, .13), transparent 70%) no-repeat,
+    linear-gradient(90deg, var(--ink) 360px, #fff 360px); }
+  .slots { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
+}
+@media (min-width: 761px) {
+  .cal-wrap > :last-child { padding: 24px 22px; }
+  .slots { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; }
+}
