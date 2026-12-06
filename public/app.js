@@ -266,7 +266,7 @@
     });
     var has = state.serviceIds.length > 0;
     var showPicker = !has || pk.open;
-    return h('div', { class: 'step' }, stepTitle(1, TXT.s1),
+    return h('div', { class: 'step' + (has && !showPicker ? ' done' : '') }, stepTitle(1, TXT.s1),
       has ? picked : null,
       showPicker ? servicePicker() : (state.serviceIds.length < 6 ? h('button', { type: 'button', class: 'pk-more', onclick: function () { pk.open = true; render(); } }, TXT.addMore) : null));
   }
@@ -289,7 +289,7 @@
         onclick: function () { state.staff = p.id; state.date = ''; state.time = ''; state.slots = null; loadDays(); render(); },
       }, avatar(p), h('span', { class: 'person-name', text: p.id === 'any' ? TXT.anyName : staffName(p.id) }), on ? h('span', { class: 'person-check', 'aria-hidden': 'true', text: '✓' }) : null));
     });
-    return h('div', { class: 'step' + (state.serviceIds.length ? '' : ' locked') }, stepTitle(2, TXT.s2), list,
+    return h('div', { class: 'step' + (state.serviceIds.length ? (state.date ? ' done' : '') : ' locked') }, stepTitle(2, TXT.s2), list,
       state.staff === 'any' ? h('p', { class: 'chosen', text: TXT.anyHint }) : null);
   }
 
@@ -339,7 +339,7 @@
       return h('p', { class: 'hint', text: TXT.pickDate });
     }
     var rel = state.date === todayStr() ? TXT.today : state.date === addDay(todayStr(), 1) ? TXT.tomorrow : '';
-    var head = h('div', { class: 'slots-head' }, rel ? h('span', { class: 'rel', text: rel }) : null, h('strong', { text: fmtDate(state.date) }));
+    var head = h('div', { class: 'slots-head' }, rel ? h('span', { class: 'rel', text: rel }) : null, h('strong', null, yearSplit(fmtDate(state.date))));
     if (state.slots === null) return h('div', null, head, h('div', { class: 'slots is-loading' }, h('span'), h('span'), h('span'), h('span'), h('span'), h('span')));
     if (!state.slots.length) return h('div', null, head, h('p', { class: 'hint', text: TXT.noSlots }));
     /* часове „един след друг“ според продължителността на услугата + почивката между клиенти */
@@ -357,16 +357,17 @@
     });
     var useCompact = !state.showAll && compact.length >= 3 && compact.length < state.slots.length;
     var list = useCompact ? compact : state.slots;
-    var wrap = h('div', null, head);
+    var fresh = lastSlotsDate !== state.date; lastSlotsDate = state.date;
+    var wrap = h('div', { class: fresh ? 'slots-fresh' : null }, head);
     var groups = [[TXT.morning, 0, 720], [TXT.afternoon, 720, 1020], [TXT.evening, 1020, 1440]];
-    groups.forEach(function (g) {
+    groups.forEach(function (g, gi) {
       var items = list.filter(function (x) { var m = parseInt(x.time.slice(0, 2), 10) * 60 + parseInt(x.time.slice(3), 10); return m >= g[1] && m < g[2]; });
       if (!items.length) return;
       var box = h('div', { class: 'slots', role: 'group', 'aria-label': g[0] });
       items.forEach(function (sl) {
         box.appendChild(h('button', { class: 'slot', type: 'button', 'aria-pressed': String(state.time === sl.time), onclick: function () { state.time = sl.time; state.pick = sl.pick || (sl.staff && sl.staff[0]) || ''; render(); setTimeout(function () { var el = document.getElementById('f-name'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 50); } }, sl.time));
       });
-      wrap.appendChild(h('p', { class: 'slot-group', text: g[0] }));
+      wrap.appendChild(h('p', { class: 'slot-group sg-' + gi, text: g[0] }));
       wrap.appendChild(box);
     });
     if (compact.length < state.slots.length && compact.length >= 3) {
@@ -375,9 +376,14 @@
     return wrap;
   }
 
+  var lastSlotsDate = '';
+  function yearSplit(t) {
+    var m = /^(.*?)([\s\u00a0]\d{4}(?:[\s\u00a0]?г\.)?)$/.exec(t);
+    if (!m) return t; var fr = document.createDocumentFragment(); fr.appendChild(document.createTextNode(m[1])); fr.appendChild(h('span', { class: 'yr', text: m[2] })); return fr;
+  }
   function dateStep() {
     var locked = !state.serviceIds.length;
-    return h('div', { class: 'step' + (locked ? ' locked' : '') }, stepTitle(3, TXT.s3),
+    return h('div', { class: 'step' + (locked ? ' locked' : state.time ? ' done' : '') }, stepTitle(3, TXT.s3),
       locked ? h('p', { class: 'hint', text: TXT.pickService }) :
         h('div', { class: 'cal-wrap' }, calendar(), h('div', { 'aria-live': 'polite' }, slotsPanel())));
   }
