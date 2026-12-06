@@ -1,34 +1,56 @@
 # Beauty Bar Varna – сайт с онлайн записване
 
-Двуезичен сайт (БГ `/` и EN `/en/`) с вграден календар: услуга → специалист (Злати, Дани или „първата свободна“) → ден и час → данни. Без външни пакети, само Node.js 18+.
+Двуезичен сайт (БГ `/` и EN `/en/`) с вграден календар: услуга → специалист (Злати, Дани или „първата свободна“) → ден и час → данни. Работи на **Cloudflare Workers + D1** (`worker.js`, `wrangler.jsonc`), без външни пакети.
 
 ## Стартиране локално
 
 ```
-node build.js
-ADMIN_PASSWORD=парола node server.js     # PowerShell: $env:ADMIN_PASSWORD="парола"; node server.js
+npm run dev
 ```
-Сайт: http://localhost:3000 · Админ: http://localhost:3000/admin (потребител: beautybar, парола: ADMIN_PASSWORD)
+Генерира страниците (`node build.js`) и пуска `wrangler dev` с локална база. Първия път създайте таблиците в локалната база:
+```
+npx wrangler d1 execute beautybar-db --local --file=schema.sql
+```
+и паролата във файл `.dev.vars` (не се качва в git):
+```
+ADMIN_PASSWORD=парола
+```
+Сайт: http://localhost:8787 · Админ: http://localhost:8787/admin/ (потребител `beautybar`, парола от `.dev.vars`)
 
 ## Къде се редактира какво
 
 | Какво | Файл |
 |---|---|
-| Служители, работно време, почивки, адрес, телефон | `config.json` |
+| Служители, работно време, почивки, адрес, телефон, лимити | `config.json` |
 | Услуги, цени, продължителности (БГ + EN) | `services.json` |
 | Текстове на страниците (БГ + EN) | `build.js` (обект `D`), след това `node build.js` |
-| Външен вид | `public/style.css` |
+| Външен вид | `public/theme.css`, `public/v2.css` |
+| Админ панел | `public/admin/` |
 
 В `services.json` услугите с `"assumed": true` имат **предположена** продължителност – не е посочена на стария сайт. Потвърдете ги и махнете флага.
 
-## Пускане в Render
+## Пускане (Cloudflare)
 
-1. Качете папката в GitHub (без `data/`, вече е в `.gitignore`).
-2. Render → New → Blueprint → изберете репото (ползва `render.yaml`).
-3. Задайте `ADMIN_PASSWORD`. За имейли: акаунт в resend.com, `RESEND_API_KEY` и `MAIL_FROM` (с потвърден домейн).
-4. Render → Settings → Custom Domain → `beautybar-varna.com`, после в DNS на домейна сочете към Render.
+Сайтът се качва при merge в `main` (или ръчно с `npm run deploy`).
 
-**Важно:** записванията са във файл в `DATA_DIR`. На Render това изисква Persistent Disk (платен план). Без него данните изчезват при рестарт. По-късно файлът може да се замени с Postgres.
+**Промени в базата** се пускат ръчно, преди merge, от папка `migrations/`:
+```
+npx wrangler d1 execute beautybar-db --remote --file=migrations/<файл>.sql
+```
+
+**Настройки** – Cloudflare → Workers & Pages → `beatybar-main` → Settings → **Variables and Secrets** (не разделът Build!) или `npx wrangler secret put <ИМЕ>`:
+
+| Име | За какво |
+|---|---|
+| `ADMIN_PASSWORD` | парола за админ панела (задължително) |
+| `ADMIN_USER` | потребител за панела, по подразбиране `beautybar` |
+| `CAL_SECRET` | ключ за тайните календарни линкове (иначе се ползва паролата) |
+| `RESEND_API_KEY`, `MAIL_FROM` | изпращане на имейли през resend.com (потвърден домейн) |
+| `NOTIFY_EMAIL` | къде да идват известията за нови часове (иначе имейлът от `config.json`) |
+| `SITE_URL` | адресът на сайта, за линковете в имейлите |
+| `NOINDEX` | `1` = да не се индексира от търсачки (за тестов адрес) |
+
+Празна стойност се оставя **непопълнена** – не пишете `""`.
 
 ## Админ панел „График“ (/admin)
 
@@ -59,5 +81,5 @@ npx wrangler d1 execute beautybar-db --remote --file=migrations/0002_blocks.sql
 - Потвърждение на работно време, почивки (`config.json`) и продължителности.
 - Цените са от `/price-bg`; на старата страница за лице има други (в лева) – вж. бележките.
 - Политиката за поверителност е ЧЕРНОВА.
-- Няма снимки – добавят се в `public/` и се реферират от `build.js`.
-- Админ панелът само показва и отменя записвания; графиците се менят в `config.json`.
+- Работното време се мени в `config.json` (не от панела).
+- Имейлите изискват Resend с потвърден домейн.

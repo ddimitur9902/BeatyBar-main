@@ -78,6 +78,12 @@
     if (body) { opt.method = 'POST'; opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
     return fetch('/api/admin/' + path, opt).then(function (r) {
       if (r.status === 401) { fatal('Сесията изтече', 'Презаредете страницата и въведете паролата отново.'); throw new Error('401'); }
+      if (r.status === 429 && path.indexOf('notices') < 0) {
+        return r.clone().json().catch(function () { return {}; }).then(function (j) {
+          if (j.error === 'locked') { fatal('Твърде много опити', 'Входът е заключен за 15 минути. Опитайте отново по-късно.'); throw new Error('401'); }
+          return { ok: false, status: 429, data: j };
+        });
+      }
       return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, data: j }; });
     });
   }

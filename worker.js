@@ -1,5 +1,5 @@
 /**
- * Beauty Bar Varna – Cloudflare Worker (замества server.js).
+ * Beauty Bar Varna – Cloudflare Worker (сайт, онлайн записване и админ панел).
  * Данни: Cloudflare D1 (binding DB). Статични файлове: env.ASSETS.
  *
  * Променливи/тайни (wrangler secret put ...):
@@ -342,18 +342,37 @@ function randHex(bytes) {
 async function sha256(s) {
   return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
 }
-async function adminOk(req, env) {
+/* защита от налучкване на паролата: брои се всяка РАЗЛИЧНА грешна комбинация от един IP за 15 мин.
+   (браузърът праща една и съща грешна парола за страницата, стиловете и скрипта – това е един опит) */
+const adminFails = new Map(); // ip -> Map(хеш на комбинацията -> време)
+const FAIL_WINDOW = 15 * 60000, FAIL_MAX = 10;
+function failsOf(ip) {
+  const now = Date.now();
+  const m = adminFails.get(ip) || new Map();
+  for (const [k, t] of m) if (now - t > FAIL_WINDOW) m.delete(k);
+  if (adminFails.size > 5000) for (const [k, v] of adminFails) if (!v.size) adminFails.delete(k);
+  return m;
+}
+/** 'ok' | 'no' (грешни/липсващи данни) | 'locked' (твърде много опити) */
+async function adminAuth(req, env) {
   const pw = env.ADMIN_PASSWORD;
-  if (!pw) return false;
+  if (!pw) return 'no';
   const h = req.headers.get('authorization') || '';
-  if (!h.startsWith('Basic ')) return false;
-  // защита от налучкване на паролата: след 15 грешни опита за 15 мин от един IP – отказ
-  const ipKey = 'adminfail:' + clientIp(req);
-  const fails = (hits.get(ipKey) || []).filter((t) => Date.now() - t < 900000);
-  if (fails.length >= 15) return false;
-  const ok = await checkPw(h, pw, env);
-  if (!ok) rateLimited(ipKey, 1e9, 900000);
-  return ok;
+  if (!h.startsWith('Basic ')) return 'no';
+  const ip = clientIp(req);
+  const fails = failsOf(ip);
+  if (fails.size >= FAIL_MAX) return 'locked';
+  if (await checkPw(h, pw, env)) return 'ok';
+  fails.set(h.slice(6, 200), Date.now());
+  adminFails.set(ip, fails);
+  return fails.size >= FAIL_MAX ? 'locked' : 'no';
+}
+function lockedResponse(env) {
+  return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Изчакайте</title>' +
+    '<body style="font-family:system-ui,sans-serif;background:#faf7f2;color:#3d322c;display:grid;place-items:center;min-height:90vh;text-align:center">' +
+    '<div><h1 style="font-family:Georgia,serif;font-weight:normal">Твърде много опити</h1><p>Входът е заключен за 15 минути. Проверете потребителя и паролата и опитайте отново по-късно.</p></div>', {
+    status: 429, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Retry-After': '900', ...secHeaders(env) },
+  });
 }
 async function checkPw(h, pw, env) {
   let decoded;
@@ -654,7 +673,9 @@ async function api(req, env, ctx, url) {
   }
 
   if (p.startsWith('/api/admin/')) {
-    if (!(await adminOk(req, env))) return unauthorized(env);
+    const au = await adminAuth(req, env);
+    if (au === 'locked') return json(env, 429, { error: 'locked' });
+    if (au !== 'ok') return unauthorized(env);
     // POST само с JSON – браузърът не праща такава заявка от чужд сайт без preflight (защита от CSRF)
     if (m === 'POST' && !(req.headers.get('content-type') || '').includes('application/json')) return json(env, 415, { error: 'json_required' });
     let body = {};
@@ -896,7 +917,9 @@ export default {
         });
       }
       if (p === '/admin' || p.startsWith('/admin/')) {
-        if (!(await adminOk(req, env))) return unauthorized(env);
+        const au = await adminAuth(req, env);
+        if (au === 'locked') return lockedResponse(env);
+        if (au !== 'ok') return unauthorized(env);
       }
       const res = await env.ASSETS.fetch(req);
       const out = new Response(res.body, res);
