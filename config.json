@@ -28,5 +28,11 @@
     "5": ["09:00", "19:00"],
     "6": ["10:00", "15:00"]
   },
-  "holidays": []
+  "holidays": [],
+  "antiSpam": {
+    "_note": "Защита от масово записване: perSource10min / perSourceDay = записвания от една мрежа за 10 мин / 24 ч; perPhoneUpcoming = предстоящи часове на един телефон или имейл. Ръчните записвания от панела нямат лимит.",
+    "perSource10min": 4,
+    "perSourceDay": 8,
+    "perPhoneUpcoming": 6
+  }
 }

@@ -16,6 +16,7 @@
       e_slot_taken: 'Този час току-що беше зает. Моля, изберете друг.',
       e_invalid_name: 'Моля, въведете име.', e_invalid_phone: 'Невалиден телефонен номер.', e_invalid_email: 'Невалиден имейл адрес.',
       e_consent_required: 'Необходимо е съгласие за обработка на данните.', e_too_many: 'Твърде много опити. Опитайте по-късно.',
+      e_limit_source: 'За повече часове наведнъж ни се обадете на {phone} – с удоволствие ще ви запишем.', e_limit_phone: 'Имате вече няколко предстоящи часа. За още ни се обадете на {phone} – с удоволствие ще ви запишем.',
       e_generic: 'Възникна грешка. Опитайте отново или се обадете в салона.',
       prev: 'Предишен месец', next: 'Следващ месец', min2: 'мин.', book2: 'Запиши', free2: 'Безплатно',
       search: 'Търсене на процедура…', add: 'Добави', added: 'Избрана', remove: 'Премахни', addMore: '+ Добави още процедура', none: 'Все още не сте избрали процедура.', total: 'Общо', cont: 'Продължи', proc1: 'процедура', procN: 'процедури', morning: 'Сутрин', afternoon: 'Следобед', evening: 'Вечер', anyName: 'Първа свободна', hours: 'ч.', lgFree: 'свободно', lgFew: 'малко места', lgOff: 'почивен ден', moreTimes: 'Покажи всички часове', lessTimes: 'По-малко часове', today: 'Днес', tomorrow: 'Утре', searching: 'Търсим най-близкия свободен ден…', noneMonth: 'Няма свободни дни този месец.', nextFree: 'Към следващия месец →', slotsN: 'свободни часа', chosenTime: 'Избран час', noResults: 'Няма намерени процедури. Опитайте с друга дума.', showAll: 'Покажи всички процедури', tkPickSvc: 'Изберете процедура…', tkWait: 'Очаква избор…', autoPicked: 'автоматично избрана', confirmFor: 'Потвърди час за', viewTicket: 'Виж детайли',
@@ -34,6 +35,7 @@
       e_slot_taken: 'That time was just taken. Please choose another.',
       e_invalid_name: 'Please enter your name.', e_invalid_phone: 'Invalid phone number.', e_invalid_email: 'Invalid email address.',
       e_consent_required: 'Consent to data processing is required.', e_too_many: 'Too many attempts. Please try later.',
+      e_limit_source: 'To book several appointments at once, please call us at {phone} – we will be happy to help.', e_limit_phone: 'You already have several upcoming appointments. For more, please call us at {phone} – we will be happy to help.',
       e_generic: 'Something went wrong. Please try again or call the salon.',
       prev: 'Previous month', next: 'Next month', min2: 'min', book2: 'Book', free2: 'Free',
       search: 'Search treatments…', add: 'Add', added: 'Added', remove: 'Remove', addMore: '+ Add another treatment', none: 'No treatment selected yet.', total: 'Total', cont: 'Continue', proc1: 'treatment', procN: 'treatments', morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening', anyName: 'First available', hours: 'h', lgFree: 'available', lgFew: 'few left', lgOff: 'closed', moreTimes: 'Show all times', lessTimes: 'Fewer times', today: 'Today', tomorrow: 'Tomorrow', searching: 'Finding the nearest free day…', noneMonth: 'No free days this month.', nextFree: 'Next month →', slotsN: 'free times', chosenTime: 'Selected time', noResults: 'No treatments found. Try another word.', showAll: 'Show all treatments', tkPickSvc: 'Choose a treatment…', tkWait: 'Awaiting choice…', autoPicked: 'auto-assigned', confirmFor: 'Confirm', viewTicket: 'View details',
@@ -460,7 +462,7 @@
         state.busy = false;
         if (r.body && r.body.ok && r.body.booking) { try { localStorage.setItem('bb_client', JSON.stringify({ name: f.name, phone: f.phone, email: f.email })); } catch (x) {} state.doneDur = totals().dur; state.done = r.body.booking; document.body.classList.add('booked'); render(); paintServices(); paintBar(); root.scrollIntoView({ behavior: 'smooth' }); return; }
         var code = r.body && r.body.error;
-        state.error = TXT['e_' + code] || TXT.e_generic;
+        state.error = (TXT['e_' + code] || TXT.e_generic).replace('{phone}', (CFG.salon && CFG.salon.phone) || '');
         if (code === 'slot_taken') { state.time = ''; loadSlots(); loadDays(); }
         render();
       }).catch(function () { state.busy = false; state.error = TXT.e_generic; render(); });

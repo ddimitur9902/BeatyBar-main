@@ -61,9 +61,23 @@ function rowToBooking(r) {
 }
 async function confirmedBetween(env, from, to) {
   const { results } = await env.DB.prepare(
-    "SELECT date, staffId, start, end, buf FROM bookings WHERE status = 'confirmed' AND date >= ?1 AND date <= ?2"
+    "SELECT id, date, staffId, start, end, buf FROM bookings WHERE status = 'confirmed' AND date >= ?1 AND date <= ?2"
   ).bind(from, to).all();
   return results || [];
+}
+async function blocksBetween(env, from, to) {
+  const { results } = await env.DB.prepare('SELECT * FROM blocks WHERE date >= ?1 AND date <= ?2 ORDER BY date, start').bind(from, to).all();
+  return results || [];
+}
+/** заети интервали: потвърдени часове + затворено време (staffId 'all' = за всички) */
+async function busyBetween(env, from, to) {
+  const [bk, bl] = await Promise.all([confirmedBetween(env, from, to), blocksBetween(env, from, to)]);
+  const out = bk.slice();
+  for (const b of bl) {
+    const ids = b.staffId === 'all' ? config.staff.map((s) => s.id) : [b.staffId];
+    for (const id of ids) out.push({ id: 'blk:' + b.id, date: b.date, staffId: id, start: b.start, end: b.end, buf: 0, block: true });
+  }
+  return out;
 }
 async function findBy(env, col, val) {
   const r = await env.DB.prepare(`SELECT * FROM bookings WHERE ${col} = ?1 LIMIT 1`).bind(val).first();
@@ -115,7 +129,7 @@ function parseServices(raw) {
 }
 function pickStaff(all, freeIds, date) {
   return freeIds
-    .map((id) => ({ id, n: activeBookings(all, date, id).length }))
+    .map((id) => ({ id, n: activeBookings(all, date, id).filter((b) => !b.block).length }))
     .sort((a, b) => a.n - b.n)[0].id;
 }
 
@@ -168,7 +182,7 @@ function bookingLines(b, lang) {
     price: pk && pk.price ? `${pk.price} €` : '—',
   };
 }
-function notifyBooking(env, b) {
+function notifyBooking(env, b, opts = {}) {
   const siteUrl = (env.SITE_URL || '').replace(/\/$/, '');
   const lang = b.lang === 'en' ? 'en' : 'bg';
   const t = T[lang];
@@ -184,14 +198,99 @@ function notifyBooking(env, b) {
       <tr><td><b>${t.addr}</b></td><td>${esc(config.salon.address[lang])}</td></tr>
     </table>
     <p>${t.cancel} <a href="${cancelUrl}">${t.cancelLink}</a></p></div>`;
-  const lb = bookingLines(b, 'bg');
-  const owner = env.NOTIFY_EMAIL || config.salon.email;
   return Promise.all([
     sendMail(env, b.email, t.subject, html),
-    sendMail(env, owner, `Нов час: ${lb.when} – ${lb.sv}`,
-      `<p><b>${esc(b.name)}</b>, ${esc(b.phone)}, ${esc(b.email)}</p>
-     <p>${esc(lb.sv)} – ${esc(lb.st)} – ${esc(lb.when)}</p>${b.note ? `<p>Бележка: ${esc(b.note)}</p>` : ''}`),
+    opts.ownerCopy !== false && announce(env, b, 'new'),
   ]);
+}
+
+/* ---------- имейл до салона (кратка тема – чете се направо в известието на телефона) ---------- */
+const DOW_BG = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+const MON_BG = ['яну', 'фев', 'мар', 'апр', 'май', 'юни', 'юли', 'авг', 'сеп', 'окт', 'ное', 'дек'];
+function whenBg(date, start) {
+  const today = nowLocal().date;
+  const rel = date === today ? 'днес' : date === addDays(today, 1) ? 'утре' : '';
+  const [, m, d] = date.split('-').map(Number);
+  return (rel || DOW_BG[weekday(date)] + ' ' + d + ' ' + MON_BG[m - 1]) + ', ' + toHHMM(start);
+}
+function ownerMail(env, b, kind) {
+  const lb = bookingLines(b, 'bg');
+  const site = (env.SITE_URL || '').replace(/\/$/, '');
+  const head = kind === 'cancel' ? 'Отменен час' : 'Нов час';
+  const subject = `${kind === 'cancel' ? '✖' : '🌸'} ${head}: ${b.name} – ${whenBg(b.date, b.start)} (${lb.st})`;
+  const row = (k, v) => (v ? `<tr><td style="padding:6px 14px 6px 0;color:#6e5d54;white-space:nowrap">${k}</td><td style="padding:6px 0">${v}</td></tr>` : '');
+  const tel = String(b.phone || '').replace(/[^\d+]/g, '');
+  const html = `<div style="font-family:Arial,sans-serif;max-width:520px;color:#3d322c">
+    <div style="background:#3d322c;color:#fff;border-radius:14px 14px 0 0;padding:18px 20px">
+      <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#b98d52">${head} · ${esc(lb.st)}</div>
+      <div style="font-family:Georgia,serif;font-size:26px;margin-top:6px${kind === 'cancel' ? ';text-decoration:line-through' : ''}">${esc(whenBg(b.date, b.start))}–${toHHMM(b.end)}</div>
+    </div>
+    <div style="background:#faf7f2;border-radius:0 0 14px 14px;padding:14px 20px 18px">
+      <table style="border-collapse:collapse;font-size:15px">
+        ${row('Клиентка', '<b>' + esc(b.name) + '</b>')}
+        ${row('Телефон', b.phone ? `<a href="tel:${tel}" style="color:#a35a4e">${esc(b.phone)}</a>` : '')}
+        ${row('Имейл', esc(b.email || ''))}
+        ${row('Услуга', esc(lb.sv))}
+        ${row('Цена', lb.price !== '—' ? esc(lb.price) : '')}
+        ${row('Бележка', esc(b.note || ''))}
+      </table>
+      ${site ? `<p style="margin:16px 0 0"><a href="${site}/admin/" style="display:inline-block;background:#a35a4e;color:#fff;text-decoration:none;padding:10px 20px;border-radius:999px;font-weight:bold">Отвори графика</a></p>` : ''}
+    </div></div>`;
+  return sendMail(env, env.NOTIFY_EMAIL || config.salon.email, subject, html);
+}
+
+/* ---------- известия: събития + push към телефоните (Web Push, без външни услуги) ---------- */
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+/** VAPID ключове: генерират се веднъж и се пазят в базата (таблица settings) */
+async function vapidKeys(env) {
+  const row = await env.DB.prepare("SELECT v FROM settings WHERE k = 'vapid'").first();
+  if (row) return JSON.parse(row.v);
+  const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const jwk = await crypto.subtle.exportKey('jwk', kp.privateKey);
+  const pub = b64u(await crypto.subtle.exportKey('raw', kp.publicKey));
+  const v = { jwk, pub };
+  await env.DB.prepare("INSERT OR IGNORE INTO settings (k, v) VALUES ('vapid', ?1)").bind(JSON.stringify(v)).run();
+  // ако друга заявка е записала ключ междувременно – ползваме нейния
+  return JSON.parse((await env.DB.prepare("SELECT v FROM settings WHERE k = 'vapid'").first()).v);
+}
+async function vapidAuth(env, endpoint) {
+  const { jwk, pub } = await vapidKeys(env);
+  const key = await crypto.subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const enc = (o) => b64u(new TextEncoder().encode(JSON.stringify(o)));
+  const unsigned = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({
+    aud: new URL(endpoint).origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'mailto:' + config.salon.email,
+  });
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(unsigned));
+  return `vapid t=${unsigned}.${b64u(sig)}, k=${pub}`;
+}
+/** празно push съобщение – телефонът сам изтегля текста от /api/push/inbox (затова не е нужно криптиране) */
+async function sendPush(env, row) {
+  try {
+    const r = await fetch(row.endpoint, {
+      method: 'POST',
+      headers: { TTL: '86400', Urgency: 'high', Authorization: await vapidAuth(env, row.endpoint), 'Content-Length': '0' },
+    });
+    if (r.status === 404 || r.status === 410) await env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ?1').bind(row.endpoint).run();
+    else if (!r.ok) console.error('[push]', r.status, await r.text());
+  } catch (e) { console.error('[push]', e.message); }
+}
+/** записва събитие (за панела и за телефоните) и праща push */
+async function notice(env, b, kind) {
+  const lb = bookingLines(b, 'bg');
+  const n = {
+    id: randHex(8), createdAt: new Date().toISOString(), staffId: b.staffId, kind, bookingId: b.id, date: b.date,
+    title: `${kind === 'cancel' ? 'Отменен час' : 'Нов час'} · ${lb.st}`,
+    body: `${b.name} – ${whenBg(b.date, b.start)}\n${lb.sv}`,
+  };
+  await env.DB.prepare('INSERT INTO notices (id, createdAt, staffId, kind, bookingId, date, title, body) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)')
+    .bind(n.id, n.createdAt, n.staffId, n.kind, n.bookingId, n.date, n.title, n.body).run();
+  await env.DB.prepare('DELETE FROM notices WHERE createdAt < ?1').bind(new Date(Date.now() - 30 * 86400000).toISOString()).run();
+  const { results } = await env.DB.prepare("SELECT * FROM push_subs WHERE staffId = 'all' OR staffId = ?1").bind(b.staffId).all();
+  await Promise.all((results || []).map((row) => sendPush(env, row)));
+}
+/** нови часове + имейл до салона; грешка в известията не бива да чупи записването */
+function announce(env, b, kind) {
+  return Promise.all([ownerMail(env, b, kind), notice(env, b, kind).catch((e) => console.error('[notice]', e.message))]);
 }
 
 /* ---------- помощни за HTTP ---------- */
@@ -248,6 +347,15 @@ async function adminOk(req, env) {
   if (!pw) return false;
   const h = req.headers.get('authorization') || '';
   if (!h.startsWith('Basic ')) return false;
+  // защита от налучкване на паролата: след 15 грешни опита за 15 мин от един IP – отказ
+  const ipKey = 'adminfail:' + clientIp(req);
+  const fails = (hits.get(ipKey) || []).filter((t) => Date.now() - t < 900000);
+  if (fails.length >= 15) return false;
+  const ok = await checkPw(h, pw);
+  if (!ok) rateLimited(ipKey, 1e9, 900000);
+  return ok;
+}
+async function checkPw(h, pw) {
   let decoded;
   try {
     decoded = new TextDecoder().decode(Uint8Array.from(atob(h.slice(6)), (c) => c.charCodeAt(0)));
@@ -262,6 +370,158 @@ async function adminOk(req, env) {
 function publicBooking(b, lang) {
   const l = bookingLines(b, lang === 'en' ? 'en' : 'bg');
   return { id: b.id, date: b.date, time: toHHMM(b.start), service: l.sv, staff: l.st, price: l.price, status: b.status };
+}
+
+/* ---------- защита от масово записване (невидима за клиентите) ---------- */
+const LIM = { perSource10min: 4, perSourceDay: 8, perPhoneUpcoming: 6, ...(config.antiSpam || {}) };
+/** анонимен отпечатък на източника (хеш на IP; за IPv6 – мрежата /64, за да не се заобикаля със смяна на адреса), без да пазим самия IP */
+async function sourceId(req, env) {
+  let ip = clientIp(req);
+  if (ip.includes(':')) ip = ip.split(':').slice(0, 4).join(':') + '::/64';
+  const raw = ip + '|' + (env.CAL_SECRET || env.ADMIN_PASSWORD || 'bb');
+  return [...(await sha256(raw)).slice(0, 10)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+const digitsOf = (s) => String(s || '').replace(/\D/g, '').replace(/^(359|0)/, '');
+/** връща код на грешка, ако е надвишен лимит, иначе null */
+async function overLimit(env, src, phone, email) {
+  const now = Date.now();
+  const dayAgo = new Date(now - 86400000).toISOString();
+  const tenAgo = new Date(now - 600000).toISOString();
+  const { results: bySrc } = await env.DB.prepare('SELECT createdAt FROM bookings WHERE src = ?1 AND createdAt >= ?2').bind(src, dayAgo).all();
+  const list = bySrc || [];
+  if (list.length >= LIM.perSourceDay || list.filter((b) => b.createdAt >= tenAgo).length >= LIM.perSource10min) return 'limit_source';
+  const today = nowLocal().date;
+  const { results: up } = await env.DB.prepare("SELECT phone, email FROM bookings WHERE status = 'confirmed' AND date >= ?1").bind(today).all();
+  const ph = digitsOf(phone), em = String(email).toLowerCase();
+  const mine = (up || []).filter((b) => (ph.length >= 6 && digitsOf(b.phone) === ph) || (em && String(b.email).toLowerCase() === em));
+  if (mine.length >= LIM.perPhoneUpcoming) return 'limit_phone';
+  return null;
+}
+
+/* ---------- админ: помощни ---------- */
+function adminBooking(b) {
+  const pk = parseServices(b.serviceIds || [b.serviceId]);
+  return {
+    id: b.id, date: b.date, start: b.start, end: b.end, buf: b.buf ?? BUFFER, staffId: b.staffId,
+    serviceIds: pk ? pk.ids : [b.serviceId], service: bookingLines(b, 'bg').sv, price: pk ? pk.price : 0,
+    name: b.name, phone: b.phone, email: b.email, note: b.note, status: b.status,
+    createdAt: b.createdAt, src: b.src || '',
+  };
+}
+/** null = свободно; 'busy' = застъпва се с друг час/затворено; 'hours' = извън работното време */
+async function checkSpot(env, date, staffId, start, dur, buf, ignoreId) {
+  const all = (await busyBetween(env, date, date)).filter((b) => b.id !== ignoreId);
+  if (!isFree(all, date, staffId, start, dur, buf || 0)) return 'busy';
+  const win = dayWindow(date);
+  if (!win || start < win[0] || start + dur > win[1]) return 'hours';
+  return null;
+}
+const TC = {
+  bg: {
+    cancelSubj: 'Часът ви е отменен – Beauty Bar Varna',
+    cancelTxt: 'За съжаление се налага да отменим часа ви:',
+    moveSubj: 'Часът ви е преместен – Beauty Bar Varna',
+    moveTxt: 'Часът ви беше преместен. Новите детайли са:',
+    sorry: 'Извиняваме се за неудобството. За нов час: ',
+    bookAgain: 'запишете се онлайн', orCall: 'или ни се обадете на',
+  },
+  en: {
+    cancelSubj: 'Your appointment was cancelled – Beauty Bar Varna',
+    cancelTxt: 'Unfortunately we have to cancel your appointment:',
+    moveSubj: 'Your appointment was moved – Beauty Bar Varna',
+    moveTxt: 'Your appointment has been moved. The new details are:',
+    sorry: 'We apologise for the inconvenience. To book again: ',
+    bookAgain: 'book online', orCall: 'or call us at',
+  },
+};
+function notifyClient(env, b, kind, message) {
+  const lang = b.lang === 'en' ? 'en' : 'bg';
+  const t = { ...T[lang], ...TC[lang] };
+  const l = bookingLines(b, lang);
+  const site = (env.SITE_URL || '').replace(/\/$/, '');
+  const html = `<div style="font-family:Arial,sans-serif;max-width:520px;color:#3d322c">
+    <h2 style="font-family:Georgia,serif;font-weight:normal">Beauty Bar Varna</h2>
+    <p>${t.hello}, ${esc(b.name)}! ${kind === 'cancel' ? t.cancelTxt : t.moveTxt}</p>
+    <table cellpadding="6" style="border-collapse:collapse">
+      <tr><td><b>${t.service}</b></td><td>${esc(l.sv)}</td></tr>
+      <tr><td><b>${t.staff}</b></td><td>${esc(l.st)}</td></tr>
+      <tr><td><b>${t.when}</b></td><td>${kind === 'cancel' ? '<s>' + esc(l.when) + '</s>' : '<b>' + esc(l.when) + '</b>'}</td></tr>
+    </table>
+    ${message ? `<p style="background:#f5efe6;padding:12px 14px;border-radius:10px">${esc(message).replace(/\n/g, '<br>')}</p>` : ''}
+    ${kind === 'cancel'
+      ? `<p>${t.sorry}<a href="${site}${lang === 'en' ? '/en' : ''}/#book">${t.bookAgain}</a> ${t.orCall} ${esc(config.salon.phone)}.</p>`
+      : `<p>${t.cancel} <a href="${site}${lang === 'en' ? '/en' : ''}/cancel.html?token=${b.token}">${t.cancelLink}</a></p>`}
+  </div>`;
+  return sendMail(env, b.email, kind === 'cancel' ? t.cancelSubj : t.moveSubj, html);
+}
+
+/* ---------- календар (.ics) за Google Calendar / Apple / Outlook ---------- */
+async function calToken(env, id) {
+  const secret = env.CAL_SECRET || env.ADMIN_PASSWORD || '';
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('cal:' + id)));
+  return [...sig.slice(0, 16)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+function icsText(s) {
+  return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+}
+/** сгъва редовете на 75 байта (RFC 5545), без да реже UTF-8 символи */
+function icsFold(line) {
+  const enc = new TextEncoder();
+  const out = [];
+  let cur = '';
+  let n = 0;
+  for (const ch of line) {
+    const len = enc.encode(ch).length;
+    if (n + len > (out.length ? 74 : 75)) { out.push(cur); cur = ''; n = 0; }
+    cur += ch; n += len;
+  }
+  out.push(cur);
+  return out.join('\r\n ');
+}
+function icsDT(date, min) {
+  return date.replace(/-/g, '') + 'T' + toHHMM(Math.min(min, 1439)).replace(':', '') + (min >= 1440 ? '59' : '00');
+}
+async function calendarFeed(env, id) {
+  const from = addDays(nowLocal().date, -60);
+  const to = addDays(nowLocal().date, 365);
+  const [{ results }, blocks] = await Promise.all([
+    env.DB.prepare("SELECT * FROM bookings WHERE status = 'confirmed' AND date >= ?1 AND date <= ?2").bind(from, to).all(),
+    blocksBetween(env, from, to),
+  ]);
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+  const st = staffById.get(id);
+  const L = [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Beauty Bar Varna//Admin//BG', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'X-WR-CALNAME:' + icsText('Beauty Bar' + (st ? ' – ' + st.name.bg : '')), 'X-WR-TIMEZONE:' + TZ,
+    'REFRESH-INTERVAL;VALUE=DURATION:PT1H', 'X-PUBLISHED-TTL:PT1H',
+    'BEGIN:VTIMEZONE', 'TZID:Europe/Sofia',
+    'BEGIN:DAYLIGHT', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0300', 'TZNAME:EEST', 'DTSTART:19700329T030000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'END:DAYLIGHT',
+    'BEGIN:STANDARD', 'TZOFFSETFROM:+0300', 'TZOFFSETTO:+0200', 'TZNAME:EET', 'DTSTART:19701025T040000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'END:STANDARD',
+    'END:VTIMEZONE',
+  ];
+  for (const b of (results || []).map(rowToBooking)) {
+    if (id !== 'all' && b.staffId !== id) continue;
+    const l = bookingLines(b, 'bg');
+    const desc = [l.sv, b.phone && 'Тел: ' + b.phone, b.email && 'Имейл: ' + b.email, l.price !== '—' && 'Цена: ' + l.price, b.note && 'Бележка: ' + b.note]
+      .filter(Boolean).join('\n');
+    L.push('BEGIN:VEVENT', `UID:${b.id}@beautybar-varna`, 'DTSTAMP:' + stamp,
+      `DTSTART;TZID=${TZ}:${icsDT(b.date, b.start)}`, `DTEND;TZID=${TZ}:${icsDT(b.date, b.end)}`,
+      'SUMMARY:' + icsText(`${b.name} · ${l.sv}${id === 'all' ? ' (' + l.st + ')' : ''}`),
+      'DESCRIPTION:' + icsText(desc), 'LOCATION:' + icsText(config.salon.address.bg), 'END:VEVENT');
+  }
+  for (const k of blocks) {
+    if (id !== 'all' && k.staffId !== id && k.staffId !== 'all') continue;
+    const who = k.staffId === 'all' ? 'салонът' : (staffById.get(k.staffId) || { name: { bg: k.staffId } }).name.bg;
+    const allDay = k.start === 0 && k.end >= 1440;
+    L.push('BEGIN:VEVENT', `UID:blk-${k.id}@beautybar-varna`, 'DTSTAMP:' + stamp,
+      ...(allDay
+        ? ['DTSTART;VALUE=DATE:' + k.date.replace(/-/g, ''), 'DTEND;VALUE=DATE:' + addDays(k.date, 1).replace(/-/g, '')]
+        : [`DTSTART;TZID=${TZ}:${icsDT(k.date, k.start)}`, `DTEND;TZID=${TZ}:${icsDT(k.date, k.end)}`]),
+      'SUMMARY:' + icsText('Затворено' + (id === 'all' ? ' – ' + who : '') + (k.reason ? ': ' + k.reason : '')), 'TRANSP:OPAQUE', 'END:VEVENT');
+  }
+  L.push('END:VCALENDAR');
+  return L.map(icsFold).join('\r\n') + '\r\n';
 }
 
 /* ---------- API ---------- */
@@ -287,7 +547,7 @@ async function api(req, env, ctx, url) {
     const date = q.get('date') || '';
     const staff = q.get('staff') || 'any';
     if (!sv || !validDate(date) || (staff !== 'any' && !staffById.has(staff))) return json(env, 400, { error: 'bad_request' });
-    const all = await confirmedBetween(env, date, date);
+    const all = await busyBetween(env, date, date);
     return json(env, 200, { slots: slotsFor(all, sv, date, staff).map((s) => ({ ...s, pick: staff === 'any' ? pickStaff(all, s.staff, date) : staff })) });
   }
 
@@ -296,7 +556,7 @@ async function api(req, env, ctx, url) {
     const month = q.get('month') || '';
     const staff = q.get('staff') || 'any';
     if (!sv || !/^\d{4}-\d{2}$/.test(month) || (staff !== 'any' && !staffById.has(staff))) return json(env, 400, { error: 'bad_request' });
-    const all = await confirmedBetween(env, `${month}-01`, `${month}-31`);
+    const all = await busyBetween(env, `${month}-01`, `${month}-31`);
     const days = {};
     for (let d = 1; d <= 31; d++) {
       const date = `${month}-${String(d).padStart(2, '0')}`;
@@ -326,7 +586,11 @@ async function api(req, env, ctx, url) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 120) return json(env, 400, { error: 'invalid_email' });
     if (body.consent !== true) return json(env, 400, { error: 'consent_required' });
 
-    const all = await confirmedBetween(env, date, date);
+    const src = await sourceId(req, env);
+    const limit = await overLimit(env, src, phone, email);
+    if (limit) return json(env, 429, { error: limit });
+
+    const all = await busyBetween(env, date, date);
     const slot = slotsFor(all, sv, date, staffChoice).find((s) => s.time === time);
     if (!slot) return json(env, 409, { error: 'slot_taken' });
     const staffId = staffChoice === 'any' ? pickStaff(all, slot.staff, date) : staffChoice;
@@ -340,15 +604,15 @@ async function api(req, env, ctx, url) {
     };
     // Вмъкване само ако междувременно никой не е заел същия интервал (защита от едновременни заявки)
     const res = await env.DB.prepare(
-      `INSERT INTO bookings (id, token, serviceId, serviceIds, staffId, date, start, end, name, phone, email, note, lang, status, createdAt, buf)
-       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 'confirmed', ?14, ?15
+      `INSERT INTO bookings (id, token, serviceId, serviceIds, staffId, date, start, end, name, phone, email, note, lang, status, createdAt, buf, src)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, 'confirmed', ?14, ?15, ?16
        WHERE NOT EXISTS (
          SELECT 1 FROM bookings WHERE status = 'confirmed' AND date = ?6 AND staffId = ?5
            AND ?7 < end + buf AND start < ?8 + ?15
        )`
     ).bind(
       booking.id, booking.token, booking.serviceId, JSON.stringify(booking.serviceIds), staffId, date,
-      start, booking.end, name, phone, email, note, booking.lang, booking.createdAt, sv.buf
+      start, booking.end, name, phone, email, note, booking.lang, booking.createdAt, sv.buf, src
     ).run();
     if (!res.meta || !res.meta.changes) return json(env, 409, { error: 'slot_taken' });
     ctx.waitUntil(notifyBooking(env, booking));
@@ -370,31 +634,241 @@ async function api(req, env, ctx, url) {
       if (b.status === 'confirmed') {
         await env.DB.prepare("UPDATE bookings SET status = 'cancelled', cancelledAt = ?1 WHERE id = ?2")
           .bind(new Date().toISOString(), b.id).run();
-        const lb = bookingLines(b, 'bg');
-        ctx.waitUntil(sendMail(env, env.NOTIFY_EMAIL || config.salon.email, `Отменен час: ${lb.when} – ${lb.sv}`,
-          `<p>${esc(b.name)} (${esc(b.phone)}) отмени часа си.</p>`));
+        ctx.waitUntil(announce(env, b, 'cancel'));
       }
       return json(env, 200, { ok: true });
     }
   }
 
+  /* телефонът (service worker) взима текста на известието; достъп с таен токен, без парола */
+  if (m === 'GET' && p === '/api/push/inbox') {
+    const row = await env.DB.prepare('SELECT token, staffId FROM push_subs WHERE token = ?1').bind(String(q.get('t') || '')).first();
+    if (!row) return json(env, 404, { error: 'not_found' });
+    const { results } = await env.DB.prepare(
+      "SELECT * FROM notices WHERE createdAt > ?1 AND (?2 = 'all' OR staffId = ?2 OR staffId = ?3) AND (staffId NOT LIKE 'tok:%' OR staffId = ?3) ORDER BY createdAt DESC LIMIT 3"
+    ).bind(new Date(Date.now() - 15 * 60000).toISOString(), row.staffId, 'tok:' + row.token).all();
+    return json(env, 200, { notices: results || [] });
+  }
+
   if (p.startsWith('/api/admin/')) {
     if (!(await adminOk(req, env))) return unauthorized(env);
-    if (m === 'GET' && p === '/api/admin/bookings') {
-      const from = q.get('from') && validDate(q.get('from')) ? q.get('from') : nowLocal().date;
-      const { results } = await env.DB.prepare('SELECT * FROM bookings WHERE date >= ?1 ORDER BY date, start').bind(from).all();
-      const list = (results || []).map(rowToBooking).map((b) => ({
-        id: b.id, date: b.date, time: toHHMM(b.start), end: toHHMM(b.end),
-        service: bookingLines(b, 'bg').sv, staff: bookingLines(b, 'bg').st,
-        name: b.name, phone: b.phone, email: b.email, note: b.note, status: b.status,
-      }));
-      return json(env, 200, { bookings: list });
-    }
-    if (m === 'POST' && p === '/api/admin/cancel') {
-      let body;
+    // POST само с JSON – браузърът не праща такава заявка от чужд сайт без preflight (защита от CSRF)
+    if (m === 'POST' && !(req.headers.get('content-type') || '').includes('application/json')) return json(env, 415, { error: 'json_required' });
+    let body = {};
+    if (m === 'POST') {
       try { body = await readBody(req); } catch (e) { return json(env, 400, { error: 'bad_request' }); }
-      const r = await env.DB.prepare("UPDATE bookings SET status = 'cancelled', cancelledAt = ?1 WHERE id = ?2")
-        .bind(new Date().toISOString(), String(body.id || '')).run();
+    }
+
+    if (m === 'GET' && p === '/api/admin/meta') {
+      const origin = (env.SITE_URL || url.origin).replace(/\/$/, '');
+      const cal = [];
+      for (const id of [...config.staff.map((s) => s.id), 'all']) {
+        const st = staffById.get(id);
+        cal.push({ id, name: st ? st.name.bg : 'Целият салон', url: `${origin}/cal/${id}.ics?k=${await calToken(env, id)}` });
+      }
+      return json(env, 200, {
+        today: nowLocal().date,
+        staff: config.staff.map((s) => ({ id: s.id, name: s.name.bg })),
+        categories: catalog.categories.map((c) => ({ id: c.id, name: c.name.bg })),
+        services: catalog.services.map((s) => ({ id: s.id, cat: s.cat, name: s.name.bg, dur: s.dur, price: s.price || 0, buf: bufferOf(s) })),
+        step: STEP,
+        cal,
+      });
+    }
+
+    if (m === 'GET' && p === '/api/admin/range') {
+      const from = q.get('from') || '';
+      const to = q.get('to') || '';
+      if (!validDate(from) || !validDate(to) || to < from || to > addDays(from, 62)) return json(env, 400, { error: 'bad_request' });
+      const [{ results }, blocks] = await Promise.all([
+        env.DB.prepare('SELECT * FROM bookings WHERE date >= ?1 AND date <= ?2 ORDER BY date, start').bind(from, to).all(),
+        blocksBetween(env, from, to),
+      ]);
+      const hours = {};
+      for (let d = from; d <= to; d = addDays(d, 1)) hours[d] = dayWindow(d);
+      return json(env, 200, {
+        now: nowLocal(),
+        hours,
+        bookings: (results || []).map(rowToBooking).map(adminBooking),
+        blocks: blocks.map((b) => ({ id: b.id, staffId: b.staffId, date: b.date, start: b.start, end: b.end, reason: b.reason })),
+      });
+    }
+
+    if (m === 'GET' && p === '/api/admin/search') {
+      const term = String(q.get('q') || '').trim();
+      if (term.length < 2) return json(env, 200, { bookings: [] });
+      // филтър в JS: LIKE в SQLite не прави разлика между главни/малки само за латиница („мария“ ≠ „Мария“)
+      const t = term.toLocaleLowerCase('bg');
+      const digits = term.replace(/\D/g, '');
+      const { results } = await env.DB.prepare('SELECT * FROM bookings ORDER BY date DESC, start DESC LIMIT 5000').all();
+      const found = (results || []).filter((b) =>
+        String(b.name).toLocaleLowerCase('bg').includes(t) || String(b.email).toLowerCase().includes(t) ||
+        (digits.length >= 3 && String(b.phone).replace(/\D/g, '').includes(digits))).slice(0, 30);
+      return json(env, 200, { bookings: found.map(rowToBooking).map(adminBooking) });
+    }
+
+    /* ръчно записване (телефон, на място) */
+    if (m === 'POST' && p === '/api/admin/bookings') {
+      const sv = parseServices(body.serviceIds);
+      const staffId = String(body.staffId || '');
+      const date = String(body.date || '');
+      const time = String(body.time || '');
+      const name = String(body.name || '').trim().slice(0, 80);
+      const phone = String(body.phone || '').trim().slice(0, 30);
+      const email = String(body.email || '').trim().slice(0, 120);
+      const note = String(body.note || '').trim().slice(0, 500);
+      if (!sv || !staffById.has(staffId) || !validDate(date) || !/^\d{2}:\d{2}$/.test(time)) return json(env, 400, { error: 'bad_request' });
+      if (name.length < 2) return json(env, 400, { error: 'invalid_name' });
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return json(env, 400, { error: 'invalid_email' });
+      const start = toMin(time);
+      const chk = await checkSpot(env, date, staffId, start, sv.dur, sv.buf, null);
+      if (chk && !(body.force && chk !== 'busy')) return json(env, 409, { error: chk });
+      const booking = {
+        id: randHex(6), token: randHex(16), serviceId: sv.ids[0], serviceIds: sv.ids, staffId, date, start, end: start + sv.dur,
+        name, phone, email, note, lang: 'bg', status: 'confirmed', createdAt: new Date().toISOString(), buf: sv.buf,
+      };
+      const res = await env.DB.prepare(
+        `INSERT INTO bookings (id, token, serviceId, serviceIds, staffId, date, start, end, name, phone, email, note, lang, status, createdAt, buf)
+         SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, 'bg', 'confirmed', ?13, ?14
+         WHERE NOT EXISTS (SELECT 1 FROM bookings WHERE status = 'confirmed' AND date = ?6 AND staffId = ?5 AND ?7 < end + buf AND start < ?8 + ?14)`
+      ).bind(booking.id, booking.token, booking.serviceId, JSON.stringify(sv.ids), staffId, date, start, booking.end,
+        name, phone, email, note, booking.createdAt, sv.buf).run();
+      if (!res.meta || !res.meta.changes) return json(env, 409, { error: 'busy' });
+      if (email && body.notify) ctx.waitUntil(notifyBooking(env, booking, { ownerCopy: false }));
+      return json(env, 201, { ok: true, booking: adminBooking(booking) });
+    }
+
+    if (m === 'POST' && p === '/api/admin/cancel') {
+      const b = await findBy(env, 'id', String(body.id || ''));
+      if (!b) return json(env, 404, { error: 'not_found' });
+      if (b.status === 'confirmed') {
+        await env.DB.prepare("UPDATE bookings SET status = 'cancelled', cancelledAt = ?1 WHERE id = ?2").bind(new Date().toISOString(), b.id).run();
+        if (body.notify && b.email) ctx.waitUntil(notifyClient(env, b, 'cancel', String(body.message || '').slice(0, 500)));
+      }
+      return json(env, 200, { ok: true });
+    }
+
+    if (m === 'POST' && p === '/api/admin/restore') {
+      const b = await findBy(env, 'id', String(body.id || ''));
+      if (!b) return json(env, 404, { error: 'not_found' });
+      const chk = await checkSpot(env, b.date, b.staffId, b.start, b.end - b.start, b.buf, b.id);
+      if (chk === 'busy') return json(env, 409, { error: 'busy' });
+      await env.DB.prepare("UPDATE bookings SET status = 'confirmed', cancelledAt = NULL WHERE id = ?1").bind(b.id).run();
+      return json(env, 200, { ok: true });
+    }
+
+    if (m === 'POST' && p === '/api/admin/update') {
+      const b = await findBy(env, 'id', String(body.id || ''));
+      if (!b) return json(env, 404, { error: 'not_found' });
+      const date = body.date ? String(body.date) : b.date;
+      const staffId = body.staffId ? String(body.staffId) : b.staffId;
+      const start = body.time ? (/^\d{2}:\d{2}$/.test(body.time) ? toMin(body.time) : -1) : b.start;
+      if (!validDate(date) || !staffById.has(staffId) || start < 0) return json(env, 400, { error: 'bad_request' });
+      const dur = b.end - b.start;
+      const moved = date !== b.date || start !== b.start || staffId !== b.staffId;
+      if (moved && b.status === 'confirmed') {
+        const chk = await checkSpot(env, date, staffId, start, dur, b.buf, b.id);
+        if (chk && !(body.force && chk !== 'busy')) return json(env, 409, { error: chk });
+      }
+      const fields = {
+        date, staffId, start, end: start + dur,
+        name: body.name != null ? String(body.name).trim().slice(0, 80) || b.name : b.name,
+        phone: body.phone != null ? String(body.phone).trim().slice(0, 30) : b.phone,
+        email: body.email != null ? String(body.email).trim().slice(0, 120) : b.email,
+      };
+      if (fields.email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(fields.email)) return json(env, 400, { error: 'invalid_email' });
+      Object.assign(fields, {
+        note: body.note != null ? String(body.note).trim().slice(0, 500) : b.note,
+      });
+      await env.DB.prepare('UPDATE bookings SET date = ?1, staffId = ?2, start = ?3, end = ?4, name = ?5, phone = ?6, email = ?7, note = ?8 WHERE id = ?9')
+        .bind(fields.date, fields.staffId, fields.start, fields.end, fields.name, fields.phone, fields.email, fields.note, b.id).run();
+      const nb = { ...b, ...fields };
+      if (moved && body.notify && nb.email && nb.status === 'confirmed') ctx.waitUntil(notifyClient(env, nb, 'move', String(body.message || '').slice(0, 500)));
+      return json(env, 200, { ok: true, booking: adminBooking(nb) });
+    }
+
+    /* часове от същия източник (устройство/мрежа) – за бързо чистене при злоупотреба */
+    if (m === 'GET' && p === '/api/admin/source') {
+      const src = String(q.get('src') || '');
+      if (!/^[0-9a-f]{20}$/.test(src)) return json(env, 200, { bookings: [] });
+      const { results } = await env.DB.prepare("SELECT * FROM bookings WHERE src = ?1 AND status = 'confirmed' AND date >= ?2 ORDER BY date, start").bind(src, nowLocal().date).all();
+      return json(env, 200, { bookings: (results || []).map(rowToBooking).map(adminBooking) });
+    }
+    if (m === 'POST' && p === '/api/admin/cancel-source') {
+      const src = String(body.src || '');
+      if (!/^[0-9a-f]{20}$/.test(src)) return json(env, 400, { error: 'bad_request' });
+      const r = await env.DB.prepare("UPDATE bookings SET status = 'cancelled', cancelledAt = ?1 WHERE src = ?2 AND status = 'confirmed' AND date >= ?3")
+        .bind(new Date().toISOString(), src, nowLocal().date).run();
+      return json(env, 200, { ok: true, cancelled: (r.meta && r.meta.changes) || 0 });
+    }
+
+    /* известия */
+    if (m === 'GET' && p === '/api/admin/notices') {
+      const since = String(q.get('since') || '');
+      const at = new Date().toISOString();
+      if (!since) return json(env, 200, { now: at, notices: [] });
+      const { results } = await env.DB.prepare("SELECT * FROM notices WHERE createdAt > ?1 AND staffId NOT LIKE 'tok:%' ORDER BY createdAt LIMIT 50").bind(since).all();
+      return json(env, 200, { now: at, notices: results || [] });
+    }
+    if (m === 'GET' && p === '/api/admin/push/key') {
+      return json(env, 200, { key: (await vapidKeys(env)).pub });
+    }
+    if (m === 'POST' && p === '/api/admin/push/subscribe') {
+      const sub = body.sub || {};
+      const endpoint = String(sub.endpoint || '');
+      const staffId = body.staffId === 'all' || staffById.has(body.staffId) ? body.staffId : 'all';
+      if (!/^https:\/\//.test(endpoint) || endpoint.length > 1000) return json(env, 400, { error: 'bad_request' });
+      const old = await env.DB.prepare('SELECT token FROM push_subs WHERE endpoint = ?1').bind(endpoint).first();
+      const token = old ? old.token : randHex(16);
+      await env.DB.prepare(`INSERT INTO push_subs (endpoint, sub, token, staffId, createdAt) VALUES (?1, ?2, ?3, ?4, ?5)
+        ON CONFLICT(endpoint) DO UPDATE SET sub = ?2, staffId = ?4`).bind(endpoint, JSON.stringify(sub), token, staffId, new Date().toISOString()).run();
+      return json(env, 200, { ok: true, token });
+    }
+    if (m === 'POST' && p === '/api/admin/push/unsubscribe') {
+      await env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ?1').bind(String(body.endpoint || '')).run();
+      return json(env, 200, { ok: true });
+    }
+    if (m === 'POST' && p === '/api/admin/push/test') {
+      const row = await env.DB.prepare('SELECT * FROM push_subs WHERE endpoint = ?1').bind(String(body.endpoint || '')).first();
+      if (!row) return json(env, 404, { error: 'not_found' });
+      await env.DB.prepare('INSERT INTO notices (id, createdAt, staffId, kind, bookingId, date, title, body) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)')
+        .bind(randHex(8), new Date().toISOString(), 'tok:' + row.token, 'test', '', nowLocal().date, 'Beauty Bar · известията работят 🌸', 'Така ще изглежда известието за нов час.').run();
+      await sendPush(env, row);
+      return json(env, 200, { ok: true });
+    }
+
+    /* затворено време */
+    if (m === 'POST' && p === '/api/admin/blocks') {
+      const staffId = String(body.staffId || '');
+      const from = String(body.from || '');
+      const to = String(body.to || body.from || '');
+      const allDay = !!body.allDay;
+      const start = allDay ? 0 : /^\d{2}:\d{2}$/.test(body.start || '') ? toMin(body.start) : -1;
+      const end = allDay ? 24 * 60 : /^\d{2}:\d{2}$/.test(body.end || '') ? toMin(body.end) : -1;
+      const reason = String(body.reason || '').trim().slice(0, 120);
+      if ((staffId !== 'all' && !staffById.has(staffId)) || !validDate(from) || !validDate(to) || to < from || to > addDays(from, 92)) return json(env, 400, { error: 'bad_request' });
+      if (start < 0 || end <= start) return json(env, 400, { error: 'bad_time' });
+      const created = [];
+      const stmts = [];
+      const now = new Date().toISOString();
+      for (let d = from; d <= to; d = addDays(d, 1)) {
+        if (!allDay || dayWindow(d) || from === to) {
+          const id = randHex(6);
+          created.push(id);
+          stmts.push(env.DB.prepare('INSERT INTO blocks (id, staffId, date, start, end, reason, createdAt) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)')
+            .bind(id, staffId, d, start, end, reason, now));
+        }
+      }
+      if (stmts.length) await env.DB.batch(stmts);
+      // часове, които попадат в затвореното време
+      const { results } = await env.DB.prepare("SELECT * FROM bookings WHERE status = 'confirmed' AND date >= ?1 AND date <= ?2 ORDER BY date, start").bind(from, to).all();
+      const conflicts = (results || []).map(rowToBooking)
+        .filter((b) => (staffId === 'all' || b.staffId === staffId) && b.start < end && start < b.end)
+        .map(adminBooking);
+      return json(env, 201, { ok: true, created: created.length, conflicts });
+    }
+    if (m === 'POST' && p === '/api/admin/blocks/delete') {
+      const r = await env.DB.prepare('DELETE FROM blocks WHERE id = ?1').bind(String(body.id || '')).run();
       if (!r.meta || !r.meta.changes) return json(env, 404, { error: 'not_found' });
       return json(env, 200, { ok: true });
     }
@@ -408,6 +882,16 @@ export default {
     const p = url.pathname;
     try {
       if (p.startsWith('/api/')) return await api(req, env, ctx, url);
+      const cm = p.match(/^\/cal\/([a-z0-9_-]+)\.ics$/);
+      if (cm) {
+        const id = cm[1];
+        if ((id !== 'all' && !staffById.has(id)) || !(env.CAL_SECRET || env.ADMIN_PASSWORD)) return new Response('Not found', { status: 404 });
+        const k = url.searchParams.get('k') || '';
+        if (k !== (await calToken(env, id))) return new Response('Not found', { status: 404 });
+        return new Response(await calendarFeed(env, id), {
+          headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Cache-Control': 'private, max-age=300', 'X-Robots-Tag': 'noindex' },
+        });
+      }
       if (p === '/admin' || p.startsWith('/admin/')) {
         if (!(await adminOk(req, env))) return unauthorized(env);
       }

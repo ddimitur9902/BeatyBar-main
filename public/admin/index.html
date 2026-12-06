@@ -2,36 +2,91 @@
 <html lang="bg">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Записвания – Beauty Bar Varna</title>
-<link rel="stylesheet" href="/style.css">
-<style>
-  .admin { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
-  table { width: 100%; border-collapse: collapse; background: var(--card); border-radius: 12px; overflow: hidden; }
-  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; font-size: .95rem; }
-  th { background: var(--tint); }
-  tr.cancelled td { opacity: .5; text-decoration: line-through; }
-  .toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
-  .toolbar input { width: auto; }
-  @media (max-width: 760px) { .tw { overflow-x: auto; } }
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#faf7f2">
+<title>График – Beauty Bar Varna</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/admin.webmanifest">
+<link rel="apple-touch-icon" href="/img/logo-b.jpg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="График">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preload" href="/fonts/cormorant-garamond-cyrillic-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/manrope-cyrillic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
-<div class="admin">
-  <h1>Записвания</h1>
-  <div class="toolbar">
-    <label for="from" style="margin:0">От дата:</label>
-    <input id="from" type="date">
-    <label style="margin:0;font-weight:400"><input id="showc" type="checkbox"> показвай и отменените</label>
-    <button class="btn btn-small" id="reload" type="button">Обнови</button>
-  </div>
-  <div class="tw"><table>
-    <thead><tr><th>Дата</th><th>Час</th><th>Услуга</th><th>Специалист</th><th>Клиент</th><th>Бележка</th><th></th></tr></thead>
-    <tbody id="rows"></tbody>
-  </table></div>
-  <p id="empty" class="hint" hidden>Няма записвания.</p>
+<div class="app" id="app">
+  <header class="top">
+    <button class="icon-btn mob-only" id="open-side" type="button" aria-label="Месец и филтри"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+    <a class="brand" href="/admin/"><span class="brand-mark" aria-hidden="true"></span><span><b>График</b><small>Beauty Bar · Varna</small></span></a>
+    <div class="search" role="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+      <input id="q" type="search" placeholder="Търси клиент, телефон…" autocomplete="off" aria-label="Търсене на клиент">
+      <div class="search-res" id="q-res" hidden></div>
+    </div>
+    <button class="btn btn-ghost" id="btn-block" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Затвори <span class="lbl-long">време</span></span></button>
+    <button class="btn" id="btn-new" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span>Нов час</span></button>
+  </header>
+
+  <aside class="side" id="side">
+    <button class="icon-btn mob-only close-side" id="close-side" type="button" aria-label="Затвори"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <section>
+      <div class="mc-head">
+        <button class="mc-nav" id="mc-prev" type="button" aria-label="Предишен месец"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
+        <strong id="mc-title"></strong>
+        <button class="mc-nav" id="mc-next" type="button" aria-label="Следващ месец"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
+      </div>
+      <div class="mc-grid" id="mc"></div>
+    </section>
+    <section>
+      <h3 id="stats-title">Денят</h3>
+      <div class="stats" id="stats"></div>
+      <div id="next"></div>
+    </section>
+    <section>
+      <h3>Кой се вижда</h3>
+      <div class="who" id="who"></div>
+      <label class="toggle-row" style="margin-top:12px"><input type="checkbox" id="show-cancelled"> Покажи и отменените</label>
+    </section>
+    <div class="side-links">
+      <button class="side-link" id="btn-push" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Известия на телефона</button>
+      <button class="side-link" id="btn-cal" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="m10 15 1.5 1.5L15 13"/></svg>Календар в телефона</button>
+      <a class="side-link" href="/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4"/></svg>Към сайта</a>
+    </div>
+  </aside>
+
+  <main class="main" id="main">
+    <div class="strip mob-only" id="strip" aria-label="Дни"></div>
+    <div class="bar">
+      <span class="nav-btns" style="display:flex;gap:6px">
+        <button class="icon-btn" id="prev" type="button" aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
+        <button class="icon-btn" id="next-btn" type="button" aria-label="Напред"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>
+      </span>
+      <button class="btn btn-soft btn-sm" id="today" type="button">Днес</button>
+      <h1 id="title"></h1>
+      <span class="loading-dot" id="loading" aria-hidden="true"></span>
+      <div class="seg" role="group" aria-label="Изглед">
+        <button type="button" data-view="day">Ден</button>
+        <button type="button" data-view="week" class="desk-view">Седмица</button>
+        <button type="button" data-view="list">Списък</button>
+      </div>
+    </div>
+    <div class="board" id="board"></div>
+  </main>
 </div>
+
+<button class="fab" id="fab" type="button" aria-label="Нов час или затваряне на време"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-title" hidden>
+  <div class="sh-head"><h2 id="sh-title"></h2><button class="icon-btn" id="sh-close" type="button" aria-label="Затвори"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="sh-body" id="sh-body"></div>
+  <div class="sh-foot" id="sh-foot"></div>
+</aside>
+<div class="pop" id="pop" hidden></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
 <script src="/admin/admin.js"></script>
 </body>
 </html>
