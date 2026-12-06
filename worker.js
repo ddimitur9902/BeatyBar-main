@@ -288,7 +288,7 @@ async function api(req, env, ctx, url) {
     const staff = q.get('staff') || 'any';
     if (!sv || !validDate(date) || (staff !== 'any' && !staffById.has(staff))) return json(env, 400, { error: 'bad_request' });
     const all = await confirmedBetween(env, date, date);
-    return json(env, 200, { slots: slotsFor(all, sv, date, staff) });
+    return json(env, 200, { slots: slotsFor(all, sv, date, staff).map((s) => ({ ...s, pick: staff === 'any' ? pickStaff(all, s.staff, date) : staff })) });
   }
 
   if (m === 'GET' && p === '/api/days') {

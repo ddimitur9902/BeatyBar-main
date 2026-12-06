@@ -8,6 +8,8 @@
  */
 const fs = require('fs');
 const path = require('path');
+const ICON = require('./public/icons.js').svg;
+const WHY_ICONS = ['welcome', 'tech', 'honest', 'hygiene'];
 
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8'));
 const S = config.salon;
@@ -156,7 +158,7 @@ const N = {
     nsLabel: 'Следващ свободен час', nsCta: 'Запази го', nsToday: 'Днес', nsTomorrow: 'Утре', sealText: 'БЕЗПЛАТНА КОНСУЛТАЦИЯ ✦ ТЕСТОВА ПРОЦЕДУРА ✦ ', sealBig: '0 €', sealSmall: 'консултация', floatA: 'Онлайн записване', floatA2: 'за 60 секунди, 24/7', floatB: 'Безплатна консултация', floatB2: 'и тестова процедура',
     whyKicker: 'Защо Beauty Bar', whyTitle: 'Влизате като клиент. Излизате като приятел.',
     why: [
-      ['01', 'Лично посрещане', 'Малко, уютно студио – без конвейер. Знаем името ви и какво ви подхожда.'],
+      ['01', 'Лично посрещане', 'Малко, уютно студио, в което никой не бърза. Отделяме ви време, изслушваме ви и подбираме грижата специално за вас.'],
       ['02', 'Апаратура от висок клас', '5D HIFU, LPG Cellu M6, лазер и професионална козметика – инвестираме в най-доброто.'],
       ['03', 'Честни съвети', 'Първо консултация, после процедура. Ще ви кажем какво наистина ще ви помогне.'],
       ['04', 'Безупречна хигиена', 'Стерилни инструменти и консумативи за еднократна употреба при всяко посещение.'],
@@ -173,7 +175,7 @@ const N = {
     nsLabel: 'Next available', nsCta: 'Book it', nsToday: 'Today', nsTomorrow: 'Tomorrow', sealText: 'FREE CONSULTATION ✦ TEST TREATMENT ✦ ', sealBig: '€0', sealSmall: 'consultation', floatA: 'Online booking', floatA2: 'in 60 seconds, 24/7', floatB: 'Free consultation', floatB2: 'and test treatment',
     whyKicker: 'Why Beauty Bar', whyTitle: 'Come in as a client. Leave as a friend.',
     why: [
-      ['01', 'A personal welcome', 'A small, cosy studio – no conveyor belt. We know your name and what suits you.'],
+      ['01', 'A personal welcome', 'A small, cosy studio where nobody rushes. We take our time, listen to you and tailor every treatment to you.'],
       ['02', 'Premium equipment', '5D HIFU, LPG Cellu M6, laser and professional cosmetics – we invest in the best.'],
       ['03', 'Honest advice', 'Consultation first, treatment second. We tell you what will truly help.'],
       ['04', 'Spotless hygiene', 'Sterile tools and single-use consumables at every visit.'],
@@ -276,21 +278,32 @@ ${page === 'index' ? '' : '<meta name="robots" content="noindex">'}
 <meta property="og:image:width" content="2048"><meta property="og:image:height" content="762">
 <meta property="og:locale" content="${L.lang === 'en' ? 'en_GB' : 'bg_BG'}">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/cormorant-garamond-cyrillic-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/manrope-cyrillic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${ver('/style.css')}">
 <link rel="stylesheet" href="${ver('/extra.css')}">
 <link rel="stylesheet" href="${ver('/theme.css')}">
+<link rel="stylesheet" href="${ver('/v2.css')}">
 ${extraHead}
 </head>
 <body>
 <a class="skip" href="#main">${esc(L.skip)}</a>
+<div class="topbar"><div class="topbar-in">
+  <span class="tb-open" id="tb-open"><i class="dot-live" aria-hidden="true"></i><span id="tb-open-t">${esc(S.address[L.lang])}</span></span>
+  <span class="tb-mid">✦ ${L.lang === 'en' ? 'Free consultation &amp; test treatment' : 'Безплатна консултация и тестова процедура'} ✦</span>
+  <a class="tb-phone" href="tel:${esc(S.phone.replace(/s/g, ''))}">${ICONS.phone}${esc(S.phone)}</a>
+</div></div>
 <header class="site-header">
-  <a class="brand" href="${p}/"><img class="brand-logo" src="/img/logo-b.jpg" alt="" width="46" height="46"><span>Beauty Bar <em>Varna</em></span></a>
+  <a class="brand" href="${p}/"><span class="brand-mark" aria-hidden="true"></span><span class="brand-txt"><b>Beauty Bar</b><small>Varna · Studio</small></span></a>
   <nav class="nav" id="nav" aria-label="Main">
+    <span class="nav-links">
     <a href="${p}/#offers">${esc(L.offersKicker)}</a>
     <a href="${p}/#services">${esc(L.nav.services)}</a>
     <a href="${p}/#about">${esc(L.nav.about)}</a>
     <a href="${p}/#reviews">${esc(L.nav.reviews)}</a>
     <a href="${p}/#contact">${esc(L.nav.contact)}</a>
+      <i class="nav-ind" aria-hidden="true"></i>
+    </span>
     <a class="btn btn-small" href="${p}/#book">${esc(L.nav.book)}</a>
   </nav>
   <div class="header-actions">
@@ -399,17 +412,17 @@ ${marquee(L)}
 
 ${offersHtml(L)}
 
-<div class="band-soft"><section class="section" id="services">
+<div class="band-soft"><section class="section" id="services" data-word="${L.lang==='en'?'menu':'цени'}">
   <h2>${esc(L.servicesTitle)}</h2>
   <p class="section-lead">${esc(L.servicesLead)}</p>
   <div id="services-root" class="services-root" aria-live="polite"></div>
   <ul class="notes">${L.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
 </section></div>
 
-<section class="section why" id="why">
-  <p class="eyebrow">${esc(L.whyKicker)}</p>
+<section class="section why" id="why" data-word="${L.lang==='en'?'care':'грижа'}">
+  <p class="eyebrow eyebrow-sprig">${ICON('sprig')}${esc(L.whyKicker)}</p>
   <h2>${esc(L.whyTitle)}</h2>
-  <ul class="why-grid" role="list">${L.why.map(([n, t, d]) => `<li class="why-card"><span class="why-n">${n}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></li>`).join('')}</ul>
+  <ul class="why-grid" role="list">${L.why.map(([n, t, d]) => `<li class="why-card"><span class="why-ico">${ICON(WHY_ICONS[Number(n) - 1])}</span><span class="why-n">${n}</span><h3>${esc(t)}</h3><p>${esc(d)}</p></li>`).join('')}</ul>
 </section>
 
 <section class="manifesto" aria-label="${esc(L.manifestoAlt)}">
@@ -425,19 +438,34 @@ ${offersHtml(L)}
   </div>
 </section>
 
-<div class="band"><section class="section" id="reviews">
+<div class="band"><section class="section" id="reviews" data-word="${L.lang==='en'?'love':'обич'}">
   <h2>${esc(L.reviewsTitle)}</h2>
   <p class="stars" aria-hidden="true">★★★★★</p>
   <p class="section-lead">${esc(L.reviewsLead)}</p>
+  <p class="g-cta"><a class="btn btn-light" href="https://www.google.com/search?kgmid=/g/11lgkv8fvp&amp;hl=${L.lang}" target="_blank" rel="noopener"><span class="g-logo" aria-hidden="true">G</span>${L.lang === 'en' ? 'Read all reviews on Google' : 'Виж всички отзиви в Google'}</a></p>
   <ul class="reviews" role="list">
     ${L.reviews.map((r, i) => `<li><button type="button" class="review" data-index="${i}" aria-label="${esc(L.reviewsHint)} (${i + 1}/${L.reviews.length})" style="--r:${[-2.2, 1.6, -1.2, 2.4][i % 4]}deg">
       <img src="/img/review-${i + 1}.jpg" alt="${esc(r.alt)}" loading="lazy" decoding="async" data-cap="${esc(r.cap)}"></button></li>`).join('')}
   </ul>
 </section></div>
 
-<section class="section section-tint" id="book">
+<section class="section section-tint" id="book" data-word="${L.lang==='en'?'time':'час'}">
   <h2>${esc(L.bookTitle)}</h2>
   <p class="section-lead">${esc(L.bookLead)}</p>
+  <aside class="book-side">
+    <div class="ticket" aria-live="polite" data-ok="${L.lang === 'en' ? 'Booked' : 'Записано'}">
+      <div class="tk-head"><span class="brand-mark" aria-hidden="true"></span><div><b>Beauty Bar</b><small>Varna · ${L.lang === 'en' ? 'your visit' : 'вашето посещение'}</small></div></div>
+      <dl class="tk-rows" id="tk-rows"></dl>
+      <div class="tk-total"><span>${L.lang === 'en' ? 'Total' : 'Общо'}</span><b id="tk-total">—</b></div>
+      <div class="tk-code" aria-hidden="true"></div>
+      <span class="tk-num" id="tk-num"></span>
+    </div>
+    <ul class="book-perks" role="list">
+      <li>${ICON('honest')}<span>${L.lang === 'en' ? 'Instant confirmation by email' : 'Потвърждение веднага по имейл'}</span></li>
+      <li>${ICON('welcome')}<span>${L.lang === 'en' ? 'Free cancellation up to 24 h before' : 'Безплатна отмяна до 24 ч. преди часа'}</span></li>
+      <li>${ICON('sprig')}<span>${L.lang === 'en' ? 'Free consultation & test' : 'Безплатна консултация и тест'}</span></li>
+    </ul>
+  </aside>
   <div id="booking-root" class="booking"></div>
   <noscript><p>JavaScript is required for online booking. ${esc(S.phone)}</p></noscript>
 </section>
@@ -474,7 +502,7 @@ ${igHtml(L)}
   </div>
   <p class="map-actions"><a class="btn btn-ghost" href="https://www.google.com/maps/dir/?api=1&amp;destination=43.2037830,27.9166233" target="_blank" rel="noopener">${esc(L.directions)}</a></p>
 </section>${galleryHtml(L)}
-`, { page: 'index', scripts: ['/app.js', '/ui.js', '/hero.js'], extraHead: `<script type="application/ld+json">${JSON.stringify({
+`, { page: 'index', scripts: ['/icons.js', '/app.js', '/ui.js', '/hero.js'], extraHead: `<script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org', '@type': 'BeautySalon', name: S.name, telephone: S.phone, email: S.email,
     address: { '@type': 'PostalAddress', streetAddress: L.lang === 'bg' ? 'ул. Воден 19' : '19 Voden St.', addressLocality: L.lang === 'bg' ? 'Варна' : 'Varna', addressCountry: 'BG' },
     sameAs: [S.facebook, S.instagram],

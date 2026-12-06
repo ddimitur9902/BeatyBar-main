@@ -19,21 +19,32 @@
 <meta property="og:image:width" content="2048"><meta property="og:image:height" content="762">
 <meta property="og:locale" content="bg_BG">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/fonts/cormorant-garamond-cyrillic-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/manrope-cyrillic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css?v=dbb9723e">
 <link rel="stylesheet" href="/extra.css?v=1569db7c">
-<link rel="stylesheet" href="/theme.css?v=32b76eb6">
+<link rel="stylesheet" href="/theme.css?v=278385d3">
+<link rel="stylesheet" href="/v2.css?v=f4f1146a">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BeautySalon","name":"Beauty Bar Varna","telephone":"+359 894 233 459","email":"beautybarvarna@gmail.com","address":{"@type":"PostalAddress","streetAddress":"ул. Воден 19","addressLocality":"Варна","addressCountry":"BG"},"sameAs":["https://www.facebook.com/BeautyBarVarna/","https://www.instagram.com/beauty.bar.varna/"]}</script>
 </head>
 <body data-lang="bg">
 <a class="skip" href="#main">Към съдържанието</a>
+<div class="topbar"><div class="topbar-in">
+  <span class="tb-open" id="tb-open"><i class="dot-live" aria-hidden="true"></i><span id="tb-open-t">гр. Варна, ул. Воден 19</span></span>
+  <span class="tb-mid">✦ Безплатна консултация и тестова процедура ✦</span>
+  <a class="tb-phone" href="tel:+359 894 233 459"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.57 3.6a1 1 0 0 1-.25 1z"/></svg>+359 894 233 459</a>
+</div></div>
 <header class="site-header">
-  <a class="brand" href="/"><img class="brand-logo" src="/img/logo-b.jpg" alt="" width="46" height="46"><span>Beauty Bar <em>Varna</em></span></a>
+  <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span class="brand-txt"><b>Beauty Bar</b><small>Varna · Studio</small></span></a>
   <nav class="nav" id="nav" aria-label="Main">
+    <span class="nav-links">
     <a href="/#offers">Актуално</a>
     <a href="/#services">Услуги и цени</a>
     <a href="/#about">За нас</a>
     <a href="/#reviews">Отзиви</a>
     <a href="/#contact">Контакти</a>
+      <i class="nav-ind" aria-hidden="true"></i>
+    </span>
     <a class="btn btn-small" href="/#book">Запиши час</a>
   </nav>
   <div class="header-actions">
@@ -80,17 +91,17 @@
   <div class="offers-grid"><button type="button" class="gal-item offer o1" aria-label="Празнична Beauty селекция само през декември: карбонов пилинг 60 €, Minepeel за лице и шия 60 €, кавитация и радиочестота 35 €."><img src="/img/posts/promo-december.jpg" alt="Празнична Beauty селекция само през декември: карбонов пилинг 60 €, Minepeel за лице и шия 60 €, кавитация и радиочестота 35 €." loading="lazy" decoding="async" data-cap="Празнична Beauty селекция само през декември: карбонов пилинг 60 €, Minepeel за лице и шия 60 €, кавитация и радиочестота 35 €."></button><button type="button" class="gal-item offer o2" aria-label="Подарете онлайн ваучер за подарък от Beauty Bar Varna."><img src="/img/posts/promo-voucher.jpg" alt="Подарете онлайн ваучер за подарък от Beauty Bar Varna." loading="lazy" decoding="async" data-cap="Подарете онлайн ваучер за подарък от Beauty Bar Varna."></button><button type="button" class="gal-item offer o3" aria-label="HIFU – доведи приятелка и получете −30% за всяка."><img src="/img/posts/promo-friend.jpg" alt="HIFU – доведи приятелка и получете −30% за всяка." loading="lazy" decoding="async" data-cap="HIFU – доведи приятелка и получете −30% за всяка."></button></div>
 </section>
 
-<div class="band-soft"><section class="section" id="services">
+<div class="band-soft"><section class="section" id="services" data-word="цени">
   <h2>Услуги и цени</h2>
   <p class="section-lead">Цените са в евро. Натиснете „Запиши“ до избраната процедура.</p>
   <div id="services-root" class="services-root" aria-live="polite"></div>
   <ul class="notes"><li>Пакетите се използват в рамките на 6 месеца, а промоционалните пакети – в рамките на 3 месеца.</li><li>Процедура, отменена до 24 часа преди часа, не се счита за използвана.</li><li>Процедура, отменена в рамките на 12 часа без основателна причина, се счита за използвана.</li></ul>
 </section></div>
 
-<section class="section why" id="why">
-  <p class="eyebrow">Защо Beauty Bar</p>
+<section class="section why" id="why" data-word="грижа">
+  <p class="eyebrow eyebrow-sprig"><svg class="ico " viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 28V9"/><path d="M16 22c-3.5 0-6-2.4-6.5-6 3.6.2 6.3 2.6 6.5 6zM16 16.5c3.5 0 6-2.4 6.5-6-3.6.2-6.3 2.6-6.5 6zM16 11c-2.4 0-4-1.7-4.4-4.2 2.5.1 4.2 1.8 4.4 4.2z"/></svg>Защо Beauty Bar</p>
   <h2>Влизате като клиент. Излизате като приятел.</h2>
-  <ul class="why-grid" role="list"><li class="why-card"><span class="why-n">01</span><h3>Лично посрещане</h3><p>Малко, уютно студио – без конвейер. Знаем името ви и какво ви подхожда.</p></li><li class="why-card"><span class="why-n">02</span><h3>Апаратура от висок клас</h3><p>5D HIFU, LPG Cellu M6, лазер и професионална козметика – инвестираме в най-доброто.</p></li><li class="why-card"><span class="why-n">03</span><h3>Честни съвети</h3><p>Първо консултация, после процедура. Ще ви кажем какво наистина ще ви помогне.</p></li><li class="why-card"><span class="why-n">04</span><h3>Безупречна хигиена</h3><p>Стерилни инструменти и консумативи за еднократна употреба при всяко посещение.</p></li></ul>
+  <ul class="why-grid" role="list"><li class="why-card"><span class="why-ico"><svg class="ico " viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 14h15v4.5a7.5 7.5 0 0 1-15 0z"/><path d="M22 15.5h1.8a2.7 2.7 0 0 1 0 5.4H21"/><path d="M5 28h19"/><path d="M11.5 10c-1-1.4 1-2.6 0-4M15.5 10c-1-1.4 1-2.6 0-4"/></svg></span><span class="why-n">01</span><h3>Лично посрещане</h3><p>Малко, уютно студио, в което никой не бърза. Отделяме ви време, изслушваме ви и подбираме грижата специално за вас.</p></li><li class="why-card"><span class="why-ico"><svg class="ico " viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="5" width="20" height="14" rx="3"/><path d="M10.5 12c1.6-2.6 3.2-2.6 4.8 0s3.2 2.6 4.8 0"/><path d="M16 19v5M10 27.5h12"/></svg></span><span class="why-n">02</span><h3>Апаратура от висок клас</h3><p>5D HIFU, LPG Cellu M6, лазер и професионална козметика – инвестираме в най-доброто.</p></li><li class="why-card"><span class="why-ico"><svg class="ico " viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7.5h20v12.5H14l-5.5 4.5V20H6z"/><path d="M16 17.2l-3-3a1.9 1.9 0 0 1 3-2.3 1.9 1.9 0 0 1 3 2.3z"/></svg></span><span class="why-n">03</span><h3>Честни съвети</h3><p>Първо консултация, после процедура. Ще ви кажем какво наистина ще ви помогне.</p></li><li class="why-card"><span class="why-ico"><svg class="ico " viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 4.5s-7 7.8-7 13a7 7 0 0 0 14 0c0-5.2-7-13-7-13z"/><path d="M12.6 18.6a3.5 3.5 0 0 0 3.4 3"/><path d="M24.5 5.5l.5-1.3.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5z"/></svg></span><span class="why-n">04</span><h3>Безупречна хигиена</h3><p>Стерилни инструменти и консумативи за еднократна употреба при всяко посещение.</p></li></ul>
 </section>
 
 <section class="manifesto" aria-label="Красотата е грижа… и отношение! Работим с апаратура LPG и Sapphire.">
@@ -106,10 +117,11 @@
   </div>
 </section>
 
-<div class="band"><section class="section" id="reviews">
+<div class="band"><section class="section" id="reviews" data-word="обич">
   <h2>Какво казват клиентите ни</h2>
   <p class="stars" aria-hidden="true">★★★★★</p>
   <p class="section-lead">Истински съобщения, отзиви и картички от клиентите ни. Натиснете, за да ги прочетете.</p>
+  <p class="g-cta"><a class="btn btn-light" href="https://www.google.com/search?kgmid=/g/11lgkv8fvp&amp;hl=bg" target="_blank" rel="noopener"><span class="g-logo" aria-hidden="true">G</span>Виж всички отзиви в Google</a></p>
   <ul class="reviews" role="list">
     <li><button type="button" class="review" data-index="0" aria-label="Натиснете за увеличение (1/4)" style="--r:-2.2deg">
       <img src="/img/review-1.jpg" alt="Съобщение от клиент: „Исках само да ви благодаря. Резултатът от процедурата надмина очакванията ми, а вниманието и усмивката, с които посрещате всеки прекрачил прага на студиото ви са безценни.“" loading="lazy" decoding="async" data-cap=""></button></li><li><button type="button" class="review" data-index="1" aria-label="Натиснете за увеличение (2/4)" style="--r:1.6deg">
@@ -119,9 +131,23 @@
   </ul>
 </section></div>
 
-<section class="section section-tint" id="book">
+<section class="section section-tint" id="book" data-word="час">
   <h2>Запиши час онлайн</h2>
   <p class="section-lead">Четири кратки стъпки. Ще получите потвърждение по имейл.</p>
+  <aside class="book-side">
+    <div class="ticket" aria-live="polite" data-ok="Записано">
+      <div class="tk-head"><span class="brand-mark" aria-hidden="true"></span><div><b>Beauty Bar</b><small>Varna · вашето посещение</small></div></div>
+      <dl class="tk-rows" id="tk-rows"></dl>
+      <div class="tk-total"><span>Общо</span><b id="tk-total">—</b></div>
+      <div class="tk-code" aria-hidden="true"></div>
+      <span class="tk-num" id="tk-num"></span>
+    </div>
+    <ul class="book-perks" role="list">
+      <li><svg class="ico " viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7.5h20v12.5H14l-5.5 4.5V20H6z"/><path d="M16 17.2l-3-3a1.9 1.9 0 0 1 3-2.3 1.9 1.9 0 0 1 3 2.3z"/></svg><span>Потвърждение веднага по имейл</span></li>
+      <li><svg class="ico " viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 14h15v4.5a7.5 7.5 0 0 1-15 0z"/><path d="M22 15.5h1.8a2.7 2.7 0 0 1 0 5.4H21"/><path d="M5 28h19"/><path d="M11.5 10c-1-1.4 1-2.6 0-4M15.5 10c-1-1.4 1-2.6 0-4"/></svg><span>Безплатна отмяна до 24 ч. преди часа</span></li>
+      <li><svg class="ico " viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 28V9"/><path d="M16 22c-3.5 0-6-2.4-6.5-6 3.6.2 6.3 2.6 6.5 6zM16 16.5c3.5 0 6-2.4 6.5-6-3.6.2-6.3 2.6-6.5 6zM16 11c-2.4 0-4-1.7-4.4-4.2 2.5.1 4.2 1.8 4.4 4.2z"/></svg><span>Безплатна консултация и тест</span></li>
+    </ul>
+  </aside>
   <div id="booking-root" class="booking"></div>
   <noscript><p>JavaScript is required for online booking. +359 894 233 459</p></noscript>
 </section>
@@ -193,7 +219,8 @@
   <button type="button" class="lb-nav lb-next" data-lb="next" aria-label="Следваща">›</button>
   <p id="lb-cap" class="lb-cap"></p>
 </dialog>
-<script src="/app.js?v=6684a69e"></script>
+<script src="/icons.js?v=94a11b75"></script>
+<script src="/app.js?v=d65f7951"></script>
 <script src="/ui.js?v=39cab341"></script>
 <script src="/hero.js?v=6a113f07"></script>
 </body>
