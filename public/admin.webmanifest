@@ -1,0 +1,13 @@
+{
+  "name": "Beauty Bar – График",
+  "short_name": "График",
+  "lang": "bg",
+  "start_url": "/admin/",
+  "scope": "/admin/",
+  "display": "standalone",
+  "background_color": "#faf7f2",
+  "theme_color": "#3d322c",
+  "icons": [
+    { "src": "/img/logo-b.jpg", "sizes": "2048x2048", "type": "image/jpeg", "purpose": "any" }
+  ]
+}

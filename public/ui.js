@@ -71,7 +71,13 @@
   function upd() {
     tick = false;
     var y = window.scrollY || 0;
-    if (header) header.classList.toggle('scrolled', y > 8);
+    // хистерезис: смаляването на хедъра променя височината на страницата,
+    // затова праговете за вкл./изкл. са раздалечени (иначе трепери)
+    if (header) {
+      var on = header.classList.contains('scrolled');
+      if (!on && y > 80) header.classList.add('scrolled');
+      else if (on && y < 10) header.classList.remove('scrolled');
+    }
     if (photo && !reduce && y < 900) photo.style.setProperty('--py', Math.round(y * 0.06) + 'px');
   }
   window.addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(upd); } }, { passive: true });
