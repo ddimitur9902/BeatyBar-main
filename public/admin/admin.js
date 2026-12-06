@@ -138,7 +138,7 @@
     if (st.view === 'week') {
       var m = monday(st.date), e = addDays(m, 6);
       var sameM = D(m).getUTCMonth() === D(e).getUTCMonth();
-      add(t, [F.d.format(D(m)), sameM ? '' : ' ' + F.mshort.format(D(m)).replace('.', ''), ' – ', F.dm.format(D(e))]);
+      add(t, [F.d.format(D(m)), sameM ? '' : ' ' + ['яну', 'фев', 'мар', 'апр', 'май', 'юни', 'юли', 'авг', 'сеп', 'окт', 'ное', 'дек'][D(m).getUTCMonth()], ' – ', F.dm.format(D(e))]);
     } else if (st.view === 'list') {
       add(t, ['Предстоящи ', h('em', null, 'от ' + F.dm.format(D(st.date)))]);
     } else {

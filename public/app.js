@@ -67,8 +67,11 @@
   function money(p) { return p ? p + ' €' : TXT.free; }
   function pad(n) { return String(n).padStart(2, '0'); }
   function shortDate(date) {
+    // собствени имена на месеците: някои браузъри дават „7.12“ за bg-BG вместо „7 дек.“
     var p = date.split('-').map(Number);
-    return new Intl.DateTimeFormat(LANG === 'en' ? 'en-GB' : 'bg-BG', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(p[0], p[1] - 1, p[2]))).replace('.', '');
+    var M = LANG === 'en' ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+      : ['яну', 'фев', 'мар', 'апр', 'май', 'юни', 'юли', 'авг', 'сеп', 'окт', 'ное', 'дек'];
+    return p[2] + ' ' + M[p[1] - 1];
   }
   function tkDate(date) {
     var p = date.split('-').map(Number);

@@ -16,7 +16,7 @@
   "minLeadMinutes": 120,
   "staff": [
     { "id": "zlati", "name": { "bg": "Злати", "en": "Zlati" } },
-    { "id": "dani", "name": { "bg": "Дани", "en": "Dani" } }
+    { "id": "dani", "name": { "bg": "Диди", "en": "Didi" } }
   ],
   "hours": {
     "_note": "0 = неделя, 1 = понеделник ... 6 = събота. null = почивен ден",
