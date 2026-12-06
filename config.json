@@ -29,6 +29,8 @@
     "6": ["10:00", "15:00"]
   },
   "holidays": [],
+  "retentionMonths": 12,
+  "lateCancelHours": 24,
   "antiSpam": {
     "_note": "Защита от масово записване: perSource10min / perSourceDay = записвания от една мрежа за 10 мин / 24 ч; perPhoneUpcoming = предстоящи часове на един телефон или имейл. Ръчните записвания от панела нямат лимит.",
     "perSource10min": 4,

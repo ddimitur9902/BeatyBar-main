@@ -133,6 +133,13 @@ function pickStaff(all, freeIds, date) {
     .sort((a, b) => a.n - b.n)[0].id;
 }
 
+/** минути от сега до началото на часа (отрицателно = минал) */
+function minutesUntil(b) {
+  const now = nowLocal();
+  const days = Math.round((Date.UTC(...b.date.split('-').map((x, i) => (i === 1 ? x - 1 : +x))) - Date.UTC(...now.date.split('-').map((x, i) => (i === 1 ? x - 1 : +x)))) / 86400000);
+  return days * 1440 + b.start - now.minutes;
+}
+
 /* ---------- имейли ---------- */
 function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -216,14 +223,14 @@ function whenBg(date, start) {
 function ownerMail(env, b, kind) {
   const lb = bookingLines(b, 'bg');
   const site = (env.SITE_URL || '').replace(/\/$/, '');
-  const head = kind === 'cancel' ? 'Отменен час' : 'Нов час';
-  const subject = `${kind === 'cancel' ? '✖' : '🌸'} ${head}: ${b.name} – ${whenBg(b.date, b.start)} (${lb.st})`;
+  const head = kind === 'late' ? 'Късна отмяна' : kind === 'cancel' ? 'Отменен час' : 'Нов час';
+  const subject = `${kind === 'new' ? '🌸' : '✖'} ${head}: ${b.name} – ${whenBg(b.date, b.start)} (${lb.st})`;
   const row = (k, v) => (v ? `<tr><td style="padding:6px 14px 6px 0;color:#6e5d54;white-space:nowrap">${k}</td><td style="padding:6px 0">${v}</td></tr>` : '');
   const tel = String(b.phone || '').replace(/[^\d+]/g, '');
   const html = `<div style="font-family:Arial,sans-serif;max-width:520px;color:#3d322c">
     <div style="background:#3d322c;color:#fff;border-radius:14px 14px 0 0;padding:18px 20px">
       <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#b98d52">${head} · ${esc(lb.st)}</div>
-      <div style="font-family:Georgia,serif;font-size:26px;margin-top:6px${kind === 'cancel' ? ';text-decoration:line-through' : ''}">${esc(whenBg(b.date, b.start))}–${toHHMM(b.end)}</div>
+      <div style="font-family:Georgia,serif;font-size:26px;margin-top:6px${kind !== 'new' ? ';text-decoration:line-through' : ''}">${esc(whenBg(b.date, b.start))}–${toHHMM(b.end)}</div>
     </div>
     <div style="background:#faf7f2;border-radius:0 0 14px 14px;padding:14px 20px 18px">
       <table style="border-collapse:collapse;font-size:15px">
@@ -279,7 +286,7 @@ async function notice(env, b, kind) {
   const lb = bookingLines(b, 'bg');
   const n = {
     id: randHex(8), createdAt: new Date().toISOString(), staffId: b.staffId, kind, bookingId: b.id, date: b.date,
-    title: `${kind === 'cancel' ? 'Отменен час' : 'Нов час'} · ${lb.st}`,
+    title: `${kind === 'late' ? 'Късна отмяна' : kind === 'cancel' ? 'Отменен час' : 'Нов час'} · ${lb.st}`,
     body: `${b.name} – ${whenBg(b.date, b.start)}\n${lb.sv}`,
   };
   await env.DB.prepare('INSERT INTO notices (id, createdAt, staffId, kind, bookingId, date, title, body) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)')
@@ -561,6 +568,7 @@ async function api(req, env, ctx, url) {
       maxDaysAhead: config.maxDaysAhead,
       bufferMinutes: config.bufferMinutes || 0,
       hours: config.hours,
+      mail: !!env.RESEND_API_KEY,
     });
   }
 
@@ -645,7 +653,7 @@ async function api(req, env, ctx, url) {
     if (m === 'GET') {
       const b = await findBy(env, 'token', q.get('token') || '');
       if (!b) return json(env, 404, { error: 'not_found' });
-      return json(env, 200, { booking: publicBooking(b, q.get('lang')) });
+      return json(env, 200, { booking: { ...publicBooking(b, q.get('lang')), minutesLeft: minutesUntil(b) } });
     }
     if (m === 'POST') {
       if (rateLimited('cancel:' + clientIp(req), 20, 3600000)) return json(env, 429, { error: 'too_many' });
@@ -654,9 +662,11 @@ async function api(req, env, ctx, url) {
       const b = await findBy(env, 'token', String(body.token || ''));
       if (!b) return json(env, 404, { error: 'not_found' });
       if (b.status === 'confirmed') {
+        const left = minutesUntil(b);
+        if (left <= 0) return json(env, 409, { error: 'too_late' }); // часът вече е започнал/минал
         await env.DB.prepare("UPDATE bookings SET status = 'cancelled', cancelledAt = ?1 WHERE id = ?2")
           .bind(new Date().toISOString(), b.id).run();
-        ctx.waitUntil(announce(env, b, 'cancel'));
+        ctx.waitUntil(announce(env, b, left < (config.lateCancelHours || 24) * 60 ? 'late' : 'cancel'));
       }
       return json(env, 200, { ok: true });
     }
@@ -900,7 +910,21 @@ async function api(req, env, ctx, url) {
   return json(env, 404, { error: 'not_found' });
 }
 
+/* ---------- всяка нощ: личните данни на стари записвания се изтриват (GDPR) ---------- */
+async function cleanup(env) {
+  const months = config.retentionMonths || 12;
+  const d = new Date(); d.setUTCMonth(d.getUTCMonth() - months);
+  const cutoff = d.toISOString().slice(0, 10);
+  const r = await env.DB.prepare("UPDATE bookings SET name = '—', phone = '', email = '', note = '', src = '' WHERE date < ?1 AND name != '—'").bind(cutoff).run();
+  await env.DB.prepare('DELETE FROM blocks WHERE date < ?1').bind(cutoff).run();
+  await env.DB.prepare('DELETE FROM notices WHERE createdAt < ?1').bind(new Date(Date.now() - 30 * 86400000).toISOString()).run();
+  console.log('[cleanup] анонимизирани записвания преди', cutoff, (r.meta && r.meta.changes) || 0);
+}
+
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(cleanup(env));
+  },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const p = url.pathname;

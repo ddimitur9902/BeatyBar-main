@@ -392,3 +392,4 @@ body.booked .ticket::before { content: "✓ " attr(data-ok); position: absolute;
 .done-help a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
 .done-help a:hover { color: var(--rose); }
 @media (max-width: 480px) { .dn-row { grid-template-columns: 1fr; gap: .1rem; } .done .done-actions .btn { flex: 1 1 100%; } }
+.cancel-when { font: italic 500 1.35rem var(--serif); color: var(--rose); margin: 0 0 .3rem; }

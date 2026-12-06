@@ -462,7 +462,7 @@
       h('div', { class: 'done-actions' },
         h('a', { class: 'btn', href: gcal, target: '_blank', rel: 'noopener' }, TXT.addCal),
         h('a', { class: 'btn btn-ghost', href: icsUrl, download: 'beauty-bar-varna.ics' }, TXT.addIcs)),
-      h('p', { class: 'done-mail', text: state.form.email ? TXT.doneMail.replace('{email}', state.form.email) : TXT.doneText }),
+      CFG.mail === false ? null : h('p', { class: 'done-mail', text: state.form.email ? TXT.doneMail.replace('{email}', state.form.email) : TXT.doneText }),
       h('p', { class: 'done-help' },
         b.token ? h('a', { href: (LANG === 'en' ? '/en' : '') + '/cancel.html?token=' + encodeURIComponent(b.token), text: TXT.doneCancel }) : null,
         b.token && phone ? h('span', { 'aria-hidden': 'true', text: ' · ' }) : null,

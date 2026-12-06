@@ -956,7 +956,7 @@
       chime();
       r.data.notices.forEach(function (n) {
         if (document.hidden) nt.unread++;
-        toast((n.kind === 'cancel' ? '✖ ' : '🌸 ') + n.title + ' — ' + n.body.split('\n')[0], false, 'Виж', function () { openFromNotice(n.date, n.bookingId); }, 15000);
+        toast((n.kind === 'new' ? '🌸 ' : '✖ ') + n.title + ' — ' + n.body.split('\n')[0], false, 'Виж', function () { openFromNotice(n.date, n.bookingId); }, 15000);
       });
       badge();
     }).catch(function () {});
