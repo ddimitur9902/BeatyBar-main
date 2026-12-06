@@ -78,6 +78,12 @@
     if (body) { opt.method = 'POST'; opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
     return fetch('/api/admin/' + path, opt).then(function (r) {
       if (r.status === 401) { fatal('Сесията изтече', 'Презаредете страницата и въведете паролата отново.'); throw new Error('401'); }
+      if (r.status === 429 && path.indexOf('notices') < 0) {
+        return r.clone().json().catch(function () { return {}; }).then(function (j) {
+          if (j.error === 'locked') { fatal('Твърде много опити', 'Входът е заключен за 15 минути. Опитайте отново по-късно.'); throw new Error('401'); }
+          return { ok: false, status: 429, data: j };
+        });
+      }
       return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, data: j }; });
     });
   }
@@ -132,7 +138,7 @@
     if (st.view === 'week') {
       var m = monday(st.date), e = addDays(m, 6);
       var sameM = D(m).getUTCMonth() === D(e).getUTCMonth();
-      add(t, [F.d.format(D(m)), sameM ? '' : ' ' + F.mshort.format(D(m)).replace('.', ''), ' – ', F.dm.format(D(e))]);
+      add(t, [F.d.format(D(m)), sameM ? '' : ' ' + ['яну', 'фев', 'мар', 'апр', 'май', 'юни', 'юли', 'авг', 'сеп', 'окт', 'ное', 'дек'][D(m).getUTCMonth()], ' – ', F.dm.format(D(e))]);
     } else if (st.view === 'list') {
       add(t, ['Предстоящи ', h('em', null, 'от ' + F.dm.format(D(st.date)))]);
     } else {
@@ -950,7 +956,7 @@
       chime();
       r.data.notices.forEach(function (n) {
         if (document.hidden) nt.unread++;
-        toast((n.kind === 'cancel' ? '✖ ' : '🌸 ') + n.title + ' — ' + n.body.split('\n')[0], false, 'Виж', function () { openFromNotice(n.date, n.bookingId); }, 15000);
+        toast((n.kind === 'new' ? '🌸 ' : '✖ ') + n.title + ' — ' + n.body.split('\n')[0], false, 'Виж', function () { openFromNotice(n.date, n.bookingId); }, 15000);
       });
       badge();
     }).catch(function () {});

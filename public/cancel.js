@@ -2,29 +2,68 @@
   'use strict';
   var LANG = document.body.getAttribute('data-lang') === 'en' ? 'en' : 'bg';
   var T = {
-    bg: { notFound: 'Часът не е намерен.', cancelled: 'Този час е отменен.', ok: 'Часът е отменен.', btn: 'Отмени часа', confirm: 'Сигурни ли сте, че искате да отмените този час?', err: 'Грешка. Опитайте отново.', policy: 'Отмяна по-малко от 24 часа преди часа може да се счита за използвана процедура.' },
-    en: { notFound: 'Appointment not found.', cancelled: 'This appointment is cancelled.', ok: 'Your appointment has been cancelled.', btn: 'Cancel appointment', confirm: 'Are you sure you want to cancel this appointment?', err: 'Error. Please try again.', policy: 'Cancelling less than 24 hours before may count the treatment as used.' },
+    bg: {
+      notFound: 'Часът не е намерен. Проверете линка от имейла или ни се обадете.', cancelled: 'Този час вече е отменен.', ok: 'Часът е отменен. Благодарим, че ни уведомихте!',
+      btn: 'Да, отмени часа', confirm: 'Сигурни ли сте, че искате да отмените този час?', err: 'Нещо се обърка. Опитайте отново или ни се обадете.',
+      free: 'Безплатна отмяна – до часа остават повече от 24 часа.',
+      mid: 'До часа остават по-малко от 24 часа. Ще се радваме, ако ни се обадите, но може да отмените и тук.',
+      late: 'До часа остават по-малко от 12 часа. Според правилата ни процедурата може да се счита за използвана, освен при уважителна причина.',
+      past: 'Този час вече е минал или започнал и не може да се отмени онлайн.',
+      tooLate: 'Часът вече е започнал и не може да се отмени онлайн.',
+      call: 'Въпроси? Обадете се на', again: 'Запишете нов час', months: ['януари', 'февруари', 'март', 'април', 'май', 'юни', 'юли', 'август', 'септември', 'октомври', 'ноември', 'декември'],
+    },
+    en: {
+      notFound: 'Appointment not found. Check the link in your email or call us.', cancelled: 'This appointment is already cancelled.', ok: 'Your appointment has been cancelled. Thank you for letting us know!',
+      btn: 'Yes, cancel it', confirm: 'Are you sure you want to cancel this appointment?', err: 'Something went wrong. Please try again or call us.',
+      free: 'Free cancellation – more than 24 hours before the appointment.',
+      mid: 'Less than 24 hours remain. We would appreciate a call, but you can also cancel here.',
+      late: 'Less than 12 hours remain. Under our policy the treatment may count as used, unless there is a valid reason.',
+      past: 'This appointment has already started or passed and cannot be cancelled online.',
+      tooLate: 'The appointment has already started and cannot be cancelled online.',
+      call: 'Questions? Call us at', again: 'Book a new appointment', months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    },
   }[LANG];
+  var PHONE = '+359 894 233 459';
   var root = document.getElementById('cancel-root');
   var token = new URLSearchParams(location.search).get('token') || '';
-  function p(text, cls) { var el = document.createElement('p'); el.textContent = text; if (cls) el.className = cls; return el; }
-  if (!token) { root.appendChild(p(T.notFound)); return; }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function msg(text, kind) { return el('p', 'msg msg-' + kind, text); }
+  function help() {
+    var p = el('p', 'hint');
+    p.appendChild(document.createTextNode(T.call + ' '));
+    var a = el('a', '', PHONE); a.href = 'tel:' + PHONE.replace(/[^\d+]/g, ''); p.appendChild(a);
+    p.appendChild(document.createTextNode(' · '));
+    var b = el('a', '', T.again); b.href = (LANG === 'en' ? '/en' : '') + '/#book'; p.appendChild(b);
+    return p;
+  }
+  function when(b) {
+    var d = b.date.split('-').map(Number);
+    var wd = new Intl.DateTimeFormat(LANG === 'en' ? 'en-GB' : 'bg-BG', { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(d[0], d[1] - 1, d[2])));
+    return wd.charAt(0).toUpperCase() + wd.slice(1) + ', ' + d[2] + ' ' + T.months[d[1] - 1] + ' · ' + b.time;
+  }
+  function done(node) { root.textContent = ''; root.appendChild(node); root.appendChild(help()); }
+  if (!token) { done(msg(T.notFound, 'err')); return; }
   fetch('/api/cancel?token=' + encodeURIComponent(token) + '&lang=' + LANG).then(function (r) { return r.json(); }).then(function (j) {
-    if (!j.booking) { root.appendChild(p(T.notFound)); return; }
+    if (!j.booking) { done(msg(T.notFound, 'err')); return; }
     var b = j.booking;
-    root.appendChild(p(b.service + ' · ' + b.staff + ' · ' + b.date + ' ' + b.time));
-    if (b.status === 'cancelled') { root.appendChild(p(T.cancelled, 'msg msg-ok')); return; }
-    root.appendChild(p(T.policy, 'hint'));
-    var btn = document.createElement('button');
-    btn.className = 'btn'; btn.type = 'button'; btn.textContent = T.btn;
+    var card = el('div', 'summary');
+    card.appendChild(el('p', 'cancel-when', when(b)));
+    card.appendChild(el('p', '', b.service + ' · ' + b.staff + (b.price && b.price !== '—' ? ' · ' + b.price : '')));
+    root.appendChild(card);
+    if (b.status === 'cancelled') { root.appendChild(msg(T.cancelled, 'ok')); root.appendChild(help()); return; }
+    var left = typeof b.minutesLeft === 'number' ? b.minutesLeft : 99999;
+    if (left <= 0) { root.appendChild(msg(T.past, 'err')); root.appendChild(help()); return; }
+    root.appendChild(msg(left >= 1440 ? T.free : left >= 720 ? T.mid : T.late, left >= 1440 ? 'ok' : 'err'));
+    var btn = el('button', 'btn', T.btn); btn.type = 'button';
     btn.addEventListener('click', function () {
       if (!window.confirm(T.confirm)) return;
       btn.disabled = true;
       fetch('/api/cancel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: token }) })
         .then(function (r) { return r.json(); })
-        .then(function (r) { root.textContent = ''; root.appendChild(p(r.ok ? T.ok : T.err, r.ok ? 'msg msg-ok' : 'msg msg-err')); })
-        .catch(function () { btn.disabled = false; root.appendChild(p(T.err, 'msg msg-err')); });
+        .then(function (r) { done(r.ok ? msg(T.ok, 'ok') : msg(r.error === 'too_late' ? T.tooLate : T.err, 'err')); })
+        .catch(function () { btn.disabled = false; root.appendChild(msg(T.err, 'err')); });
     });
     root.appendChild(btn);
-  }).catch(function () { root.appendChild(p(T.err, 'msg msg-err')); });
+    root.appendChild(help());
+  }).catch(function () { done(msg(T.err, 'err')); });
 })();

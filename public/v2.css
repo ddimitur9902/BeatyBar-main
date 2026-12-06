@@ -373,3 +373,84 @@ body.booked .ticket::before { content: "✓ " attr(data-ok); position: absolute;
 @keyframes stamp { from { opacity: 0; transform: rotate(8deg) scale(2); } }
 @media (prefers-reduced-motion: reduce) { body.booked .ticket, .done, .done-seal { animation: none; } }
 .done h3 { color: var(--ink) !important; } body.booked .ticket::before { top: auto; bottom: 4.6rem; right: 1.2rem; background: rgba(255,253,249,.85); }
+/* потвърждение след записване – „билет“ за посещението */
+.done-sub { color: var(--muted); margin: 0 0 1.2rem; }
+.dn-card { max-width: 440px; margin: 0 auto; text-align: left; background: #fff; border-radius: 1.1rem; overflow: hidden; box-shadow: var(--shadow); border: 1px solid var(--line); }
+.dn-when { background: var(--ink); color: #fff; padding: 1rem 1.2rem .95rem; display: flex; justify-content: space-between; align-items: baseline; gap: .8rem; flex-wrap: wrap; position: relative; }
+.dn-when::after { content: ""; position: absolute; left: .9rem; right: .9rem; bottom: -1px; border-bottom: 2px dashed var(--line); }
+.dn-when b { font: 500 1.35rem/1.1 var(--serif); }
+.dn-when span { font: 500 1.35rem/1.1 var(--serif); color: var(--gold); white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+.dn-rows { padding: .35rem 1.2rem .6rem; }
+.dn-row { display: grid; grid-template-columns: 9.6em minmax(0, 1fr); gap: .8rem; padding: .6rem 0; border-top: 1px solid var(--tint); font-size: .95rem; }
+.dn-row:first-child { border-top: 0; }
+.dn-row > span { color: var(--muted); }
+.dn-row b { font-weight: 600; }
+.dn-row a { display: block; font-weight: 600; color: var(--rose); margin-top: .15rem; font-size: .88rem; }
+.done .done-actions { margin: 1.3rem 0 .9rem; }
+.done-mail { color: var(--muted); font-size: .88rem; max-width: 440px; margin: 0 auto .5rem; }
+.done-help { font-size: .88rem; margin: 0 0 1rem; }
+.done-help a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
+.done-help a:hover { color: var(--rose); }
+@media (max-width: 480px) { .dn-row { grid-template-columns: 1fr; gap: .1rem; } .done .done-actions .btn { flex: 1 1 100%; } }
+.cancel-when { font: italic 500 1.35rem var(--serif); color: var(--rose); margin: 0 0 .3rem; }
+
+/* ===== календар: по-фин, „бижутерен“ вид ===== */
+.cal-wrap > :first-child { background:
+  radial-gradient(120% 70% at 100% 0%, rgba(232, 196, 178, .13), transparent 60%),
+  radial-gradient(90% 60% at 0% 100%, rgba(201, 162, 106, .08), transparent 65%), var(--ink);
+  display: flex; flex-direction: column; }
+.cal-wrap > :first-child .cal-legend { margin-top: auto; }
+.cal-wrap > :first-child .cal-grid { margin-bottom: 14px; }
+.cal-day.free { background: transparent; box-shadow: inset 0 0 0 1px rgba(240, 215, 200, .22); transition: background .25s, box-shadow .25s, transform .25s; }
+.cal-day.free:hover { background: rgba(240, 215, 200, .12); box-shadow: inset 0 0 0 1px rgba(240, 215, 200, .55); transform: scale(1.05); }
+.cal-day.off { background: none; color: rgba(246, 233, 228, .22); }
+.cal-day.today:not(.free)::before { inset: auto 50% 16% auto; width: 10px; height: 1.5px; margin-right: -5px; border: 0; border-radius: 2px; background: var(--gold); opacity: .8; }
+.cal-day.today.free::before { border-color: rgba(201, 162, 106, .7); }
+.cal-day[aria-pressed="true"] { background: radial-gradient(circle at 32% 28%, #e7a9a6, var(--rose) 55%, #8f4450) !important;
+  box-shadow: 0 0 0 1.5px rgba(255, 236, 222, .85), 0 0 0 4px rgba(201, 162, 106, .35), 0 8px 18px -8px rgba(164, 80, 93, .9) !important; }
+.cal-day[aria-pressed="true"]::before { display: none; }
+
+/* ===== часове ===== */
+.slots-head strong .yr { font-size: .72em; color: var(--muted); white-space: nowrap; }
+.slot { background: #fdf8f4; border-color: #eadbd0; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: .02em;
+  transition: background .2s, border-color .2s, color .2s, box-shadow .25s, transform .25s; }
+.slot:hover { background: #fff; border-color: #dcb5ad; box-shadow: 0 8px 18px -10px rgba(164, 80, 93, .55); transform: translateY(-2px); }
+.slot-group::before { font-size: .95rem; letter-spacing: 0; color: var(--gold); line-height: 1; }
+.slot-group.sg-0::before { content: "☼"; }
+.slot-group.sg-1::before { content: "◐"; }
+.slot-group.sg-2::before { content: "☾"; }
+.slot-group::after { background: linear-gradient(90deg, var(--line), transparent); }
+.slots-fresh .slots .slot { animation: slotIn .45s cubic-bezier(.2, .8, .2, 1) both; }
+.slots-fresh .slots .slot:nth-child(2) { animation-delay: .04s; } .slots-fresh .slots .slot:nth-child(3) { animation-delay: .08s; }
+.slots-fresh .slots .slot:nth-child(4) { animation-delay: .12s; } .slots-fresh .slots .slot:nth-child(n+5) { animation-delay: .16s; }
+@keyframes slotIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ===== завършени стъпки ===== */
+.booking .step .step-num { transition: background .35s, color .35s, box-shadow .35s; }
+.booking .step.done .step-num { background: linear-gradient(140deg, #e2c48f, var(--gold)) !important; color: transparent !important;
+  box-shadow: 0 4px 12px -4px rgba(201, 162, 106, .8); position: absolute; }
+.booking .step.done .step-num::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font: 700 .85rem var(--sans); }
+.booking .step.done::before { background: linear-gradient(var(--gold), var(--blush)); }
+@media (prefers-reduced-motion: reduce) { .slots-fresh .slots .slot { animation: none; } }
+.slots-head strong { flex-basis: 100%; font-size: 1.25rem; }
+
+/* ===== дълъг списък с часове: календарът остава на място, часовете по 4 ===== */
+@media (min-width: 761px) {
+  .cal-wrap { grid-template-columns: 360px 1fr; overflow: clip; align-items: start;
+    background: linear-gradient(90deg, var(--ink) 360px, #fff 360px); }
+  .cal-wrap > :first-child { position: sticky; top: 84px; align-self: start; background-color: transparent; }
+  .cal-wrap > :first-child .cal-legend { margin-top: 14px; }
+  .cal-wrap > :last-child { align-self: stretch; }
+  .slots { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+  .slot { min-height: 40px; font-size: .88rem; padding: 0 4px; }
+}
+@media (min-width: 761px) {
+  .cal-wrap > :first-child { background: none !important; }
+  .cal-wrap { background: radial-gradient(420px 260px at 340px 0, rgba(232, 196, 178, .13), transparent 70%) no-repeat,
+    linear-gradient(90deg, var(--ink) 360px, #fff 360px); }
+  .slots { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
+}
+@media (min-width: 761px) {
+  .cal-wrap > :last-child { padding: 24px 22px; }
+  .slots { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; }
+}

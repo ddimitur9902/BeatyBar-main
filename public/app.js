@@ -12,7 +12,7 @@
       privacy: 'Политика за поверителност', book: 'Потвърди записването', booking: 'Изпращане…',
       sumService: 'Услуга', sumStaff: 'Специалист', sumWhen: 'Дата и час', sumPrice: 'Цена', min: 'мин.', free: 'Безплатно',
       doneTitle: 'Часът е записан!', doneText: 'Изпратихме потвърждение на имейла ви. Ако не го виждате, проверете в „Спам“.',
-      another: 'Запиши друг час', at: 'в', addCal: 'Добави в Google Календар', addIcs: 'Добави в календара (iPhone / Outlook)', route: 'Упътване до салона', welcomeBack: 'Добре дошли отново! Попълнихме данните ви.', forget: 'Не съм аз', phoneHint: 'Напр. 0888 123 456 или +359 888 123 456',
+      another: 'Запиши друг час', at: 'в', addCal: 'Добави в Google Календар', addIcs: 'iPhone / Outlook', doneHi: 'Очакваме ви, {name}!', doneSub: 'Часът ви е записан.', doneDur: 'Продължителност', doneWhere: 'Къде', doneMail: 'Потвърждение изпратихме на {email}. Ако не го виждате, проверете в „Спам“.', doneCancel: 'Не можете да дойдете? Отменете часа', doneCall: 'Въпроси?', route: 'Упътване до салона', welcomeBack: 'Добре дошли отново! Попълнихме данните ви.', forget: 'Не съм аз', phoneHint: 'Напр. 0888 123 456 или +359 888 123 456',
       e_slot_taken: 'Този час току-що беше зает. Моля, изберете друг.',
       e_invalid_name: 'Моля, въведете име.', e_invalid_phone: 'Невалиден телефонен номер.', e_invalid_email: 'Невалиден имейл адрес.',
       e_consent_required: 'Необходимо е съгласие за обработка на данните.', e_too_many: 'Твърде много опити. Опитайте по-късно.',
@@ -31,7 +31,7 @@
       privacy: 'Privacy policy', book: 'Confirm booking', booking: 'Sending…',
       sumService: 'Service', sumStaff: 'Specialist', sumWhen: 'Date & time', sumPrice: 'Price', min: 'min', free: 'Free',
       doneTitle: 'Appointment booked!', doneText: 'We sent a confirmation to your email. If you cannot see it, check your spam folder.',
-      another: 'Book another', at: 'at', addCal: 'Add to Google Calendar', addIcs: 'Add to calendar (iPhone / Outlook)', route: 'Directions to the salon', welcomeBack: 'Welcome back! We filled in your details.', forget: 'Not me', phoneHint: 'E.g. 0888 123 456 or +359 888 123 456',
+      another: 'Book another', at: 'at', addCal: 'Add to Google Calendar', addIcs: 'iPhone / Outlook', doneHi: 'See you soon, {name}!', doneSub: 'Your appointment is booked.', doneDur: 'Duration', doneWhere: 'Where', doneMail: 'We sent a confirmation to {email}. If you cannot see it, check your spam folder.', doneCancel: 'Can’t make it? Cancel the appointment', doneCall: 'Questions?', route: 'Directions to the salon', welcomeBack: 'Welcome back! We filled in your details.', forget: 'Not me', phoneHint: 'E.g. 0888 123 456 or +359 888 123 456',
       e_slot_taken: 'That time was just taken. Please choose another.',
       e_invalid_name: 'Please enter your name.', e_invalid_phone: 'Invalid phone number.', e_invalid_email: 'Invalid email address.',
       e_consent_required: 'Consent to data processing is required.', e_too_many: 'Too many attempts. Please try later.',
@@ -67,12 +67,16 @@
   function money(p) { return p ? p + ' €' : TXT.free; }
   function pad(n) { return String(n).padStart(2, '0'); }
   function shortDate(date) {
+    // собствени имена на месеците: някои браузъри дават „7.12“ за bg-BG вместо „7 дек.“
     var p = date.split('-').map(Number);
-    return new Intl.DateTimeFormat(LANG === 'en' ? 'en-GB' : 'bg-BG', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(p[0], p[1] - 1, p[2]))).replace('.', '');
+    var M = LANG === 'en' ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+      : ['яну', 'фев', 'мар', 'апр', 'май', 'юни', 'юли', 'авг', 'сеп', 'окт', 'ное', 'дек'];
+    return p[2] + ' ' + M[p[1] - 1];
   }
   function tkDate(date) {
     var p = date.split('-').map(Number);
-    return new Intl.DateTimeFormat(LANG === 'en' ? 'en-GB' : 'bg-BG', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(p[0], p[1] - 1, p[2])));
+    var wd = new Intl.DateTimeFormat(LANG === 'en' ? 'en-GB' : 'bg-BG', { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(p[0], p[1] - 1, p[2])));
+    return wd.replace('.', '') + ', ' + shortDate(date);
   }
   function fmtDate(date) {
     var p = date.split('-').map(Number);
@@ -262,7 +266,7 @@
     });
     var has = state.serviceIds.length > 0;
     var showPicker = !has || pk.open;
-    return h('div', { class: 'step' }, stepTitle(1, TXT.s1),
+    return h('div', { class: 'step' + (has && !showPicker ? ' done' : '') }, stepTitle(1, TXT.s1),
       has ? picked : null,
       showPicker ? servicePicker() : (state.serviceIds.length < 6 ? h('button', { type: 'button', class: 'pk-more', onclick: function () { pk.open = true; render(); } }, TXT.addMore) : null));
   }
@@ -285,7 +289,7 @@
         onclick: function () { state.staff = p.id; state.date = ''; state.time = ''; state.slots = null; loadDays(); render(); },
       }, avatar(p), h('span', { class: 'person-name', text: p.id === 'any' ? TXT.anyName : staffName(p.id) }), on ? h('span', { class: 'person-check', 'aria-hidden': 'true', text: '✓' }) : null));
     });
-    return h('div', { class: 'step' + (state.serviceIds.length ? '' : ' locked') }, stepTitle(2, TXT.s2), list,
+    return h('div', { class: 'step' + (state.serviceIds.length ? (state.date ? ' done' : '') : ' locked') }, stepTitle(2, TXT.s2), list,
       state.staff === 'any' ? h('p', { class: 'chosen', text: TXT.anyHint }) : null);
   }
 
@@ -335,7 +339,7 @@
       return h('p', { class: 'hint', text: TXT.pickDate });
     }
     var rel = state.date === todayStr() ? TXT.today : state.date === addDay(todayStr(), 1) ? TXT.tomorrow : '';
-    var head = h('div', { class: 'slots-head' }, rel ? h('span', { class: 'rel', text: rel }) : null, h('strong', { text: fmtDate(state.date) }));
+    var head = h('div', { class: 'slots-head' }, rel ? h('span', { class: 'rel', text: rel }) : null, h('strong', null, yearSplit(fmtDate(state.date))));
     if (state.slots === null) return h('div', null, head, h('div', { class: 'slots is-loading' }, h('span'), h('span'), h('span'), h('span'), h('span'), h('span')));
     if (!state.slots.length) return h('div', null, head, h('p', { class: 'hint', text: TXT.noSlots }));
     /* часове „един след друг“ според продължителността на услугата + почивката между клиенти */
@@ -353,16 +357,17 @@
     });
     var useCompact = !state.showAll && compact.length >= 3 && compact.length < state.slots.length;
     var list = useCompact ? compact : state.slots;
-    var wrap = h('div', null, head);
+    var fresh = lastSlotsDate !== state.date; lastSlotsDate = state.date;
+    var wrap = h('div', { class: fresh ? 'slots-fresh' : null }, head);
     var groups = [[TXT.morning, 0, 720], [TXT.afternoon, 720, 1020], [TXT.evening, 1020, 1440]];
-    groups.forEach(function (g) {
+    groups.forEach(function (g, gi) {
       var items = list.filter(function (x) { var m = parseInt(x.time.slice(0, 2), 10) * 60 + parseInt(x.time.slice(3), 10); return m >= g[1] && m < g[2]; });
       if (!items.length) return;
       var box = h('div', { class: 'slots', role: 'group', 'aria-label': g[0] });
       items.forEach(function (sl) {
         box.appendChild(h('button', { class: 'slot', type: 'button', 'aria-pressed': String(state.time === sl.time), onclick: function () { state.time = sl.time; state.pick = sl.pick || (sl.staff && sl.staff[0]) || ''; render(); setTimeout(function () { var el = document.getElementById('f-name'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 50); } }, sl.time));
       });
-      wrap.appendChild(h('p', { class: 'slot-group', text: g[0] }));
+      wrap.appendChild(h('p', { class: 'slot-group sg-' + gi, text: g[0] }));
       wrap.appendChild(box);
     });
     if (compact.length < state.slots.length && compact.length >= 3) {
@@ -371,9 +376,14 @@
     return wrap;
   }
 
+  var lastSlotsDate = '';
+  function yearSplit(t) {
+    var m = /^(.*?)([\s\u00a0]\d{4}(?:[\s\u00a0]?г\.)?)$/.exec(t);
+    if (!m) return t; var fr = document.createDocumentFragment(); fr.appendChild(document.createTextNode(m[1])); fr.appendChild(h('span', { class: 'yr', text: m[2] })); return fr;
+  }
   function dateStep() {
     var locked = !state.serviceIds.length;
-    return h('div', { class: 'step' + (locked ? ' locked' : '') }, stepTitle(3, TXT.s3),
+    return h('div', { class: 'step' + (locked ? ' locked' : state.time ? ' done' : '') }, stepTitle(3, TXT.s3),
       locked ? h('p', { class: 'hint', text: TXT.pickService }) :
         h('div', { class: 'cal-wrap' }, calendar(), h('div', { 'aria-live': 'polite' }, slotsPanel())));
   }
@@ -432,17 +442,38 @@
       'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', 'DESCRIPTION:' + title, 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
     var icsUrl = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
     var route = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent('Beauty Bar Varna, ' + addr);
+    var dur = state.doneDur || 60, tt = b.time.split(':').map(Number), endMin = tt[0] * 60 + tt[1] + dur;
+    var end = String(Math.floor(endMin / 60)).padStart(2, '0') + ':' + String(endMin % 60).padStart(2, '0');
+    var first = (state.form.name || '').trim().split(/\s+/)[0];
+    var phone = (CFG.salon && CFG.salon.phone) || '';
+    var p = b.date.split('-').map(Number);
+    var dayName = new Intl.DateTimeFormat(LANG === 'en' ? 'en-GB' : 'bg-BG', { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(p[0], p[1] - 1, p[2])));
+    var MONTHS = LANG === 'en' ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+      : ['януари', 'февруари', 'март', 'април', 'май', 'юни', 'юли', 'август', 'септември', 'октомври', 'ноември', 'декември'];
+    var dateTxt = dayName.charAt(0).toUpperCase() + dayName.slice(1) + ', ' + p[2] + ' ' + MONTHS[p[1] - 1];
+    function row(label, value) { return h('div', { class: 'dn-row' }, h('span', { text: label }), value); }
+    var reset = function () { state.done = null; state.serviceIds = []; state.date = ''; state.time = ''; state.pick = ''; state.slots = null; state.form.note = ''; state.form.consent = false; document.body.classList.remove('booked'); render(); };
     return h('div', { class: 'done' },
       h('div', { class: 'done-seal', 'aria-hidden': 'true', text: '✓' }),
-      h('h3', { text: TXT.doneTitle }),
-      h('p', { class: 'done-when', text: fmtDate(b.date) + ' · ' + b.time }),
-      h('p', { text: b.service + ' · ' + b.staff + ' · ' + (b.price === '—' ? TXT.free : b.price) }),
-      h('p', { class: 'hint', text: TXT.doneText }),
+      h('h3', { text: first ? TXT.doneHi.replace('{name}', first) : TXT.doneTitle }),
+      h('p', { class: 'done-sub', text: TXT.doneSub }),
+      h('div', { class: 'dn-card' },
+        h('div', { class: 'dn-when' }, h('b', { text: dateTxt }), h('span', { text: b.time + ' – ' + end })),
+        h('div', { class: 'dn-rows' },
+          row(TXT.sumService, h('b', { text: b.service })),
+          row(TXT.sumStaff, h('b', { text: b.staff })),
+          row(TXT.doneDur, h('b', { text: dur + ' ' + TXT.min })),
+          row(TXT.sumPrice, h('b', { text: b.price === '—' ? TXT.free : b.price })),
+          row(TXT.doneWhere, h('b', null, addr, h('a', { href: route, target: '_blank', rel: 'noopener', text: TXT.route }))))),
       h('div', { class: 'done-actions' },
         h('a', { class: 'btn', href: gcal, target: '_blank', rel: 'noopener' }, TXT.addCal),
-        h('a', { class: 'btn btn-ghost', href: icsUrl, download: 'beauty-bar-varna.ics' }, TXT.addIcs),
-        h('a', { class: 'btn btn-ghost', href: route, target: '_blank', rel: 'noopener' }, TXT.route)),
-      h('button', { class: 'linkish', type: 'button', onclick: function () { state.done = null; state.serviceIds = []; state.date = ''; state.time = ''; state.pick = ''; state.slots = null; state.form.note = ''; state.form.consent = false; document.body.classList.remove('booked'); render(); } }, TXT.another));
+        h('a', { class: 'btn btn-ghost', href: icsUrl, download: 'beauty-bar-varna.ics' }, TXT.addIcs)),
+      CFG.mail === false ? null : h('p', { class: 'done-mail', text: state.form.email ? TXT.doneMail.replace('{email}', state.form.email) : TXT.doneText }),
+      h('p', { class: 'done-help' },
+        b.token ? h('a', { href: (LANG === 'en' ? '/en' : '') + '/cancel.html?token=' + encodeURIComponent(b.token), text: TXT.doneCancel }) : null,
+        b.token && phone ? h('span', { 'aria-hidden': 'true', text: ' · ' }) : null,
+        phone ? h('a', { href: 'tel:' + phone.replace(/[^\d+]/g, ''), text: TXT.doneCall + ' ' + phone }) : null),
+      h('button', { class: 'linkish', type: 'button', onclick: reset }, TXT.another));
   }
 
   function submit(e) {

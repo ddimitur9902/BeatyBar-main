@@ -55,7 +55,7 @@ const D = {
       ['Кой обработва данните ви', `Администратор на личните данни е ${S.name}, ${S.address.bg}, имейл: ${S.email}.`],
       ['Какви данни събираме', 'При запазване на час събираме име, телефон, имейл, избраната услуга, дата и час, както и по желание бележка от вас.'],
       ['Защо ги ползваме', 'Единствено за да потвърдим, организираме и – при нужда – променим или отменим вашия час, и за да се свържем с вас във връзка с него.'],
-      ['Колко време ги пазим', 'Данните за записването се пазят толкова, колкото е необходимо за обслужването ви и за изпълнение на законови задължения.'],
+      ['Колко време ги пазим', 'Името, телефонът, имейлът и бележката към записването се изтриват автоматично 12 месеца след датата на часа. Остава само анонимен запис за услугата и датата.'],
       ['Вашите права', `Имате право да поискате достъп, поправка или изтриване на данните си, както и да подадете жалба до Комисията за защита на личните данни. Пишете ни на ${S.email}.`],
       ['Бисквитки', 'Сайтът не използва бисквитки за проследяване и реклама.'],
     ],
@@ -101,7 +101,7 @@ const D = {
       ['Who processes your data', `The data controller is ${S.name}, ${S.address.en}, email: ${S.email}.`],
       ['What data we collect', 'When you book we collect your name, phone, email, the chosen service, date and time, and an optional note from you.'],
       ['Why we use it', 'Only to confirm, organise and, if needed, change or cancel your appointment, and to contact you about it.'],
-      ['How long we keep it', 'Booking data is kept as long as needed to serve you and to meet legal obligations.'],
+      ['How long we keep it', 'Your name, phone, email and note are deleted automatically 12 months after the appointment date. Only an anonymous record of the service and date remains.'],
       ['Your rights', `You may request access to, correction or deletion of your data, and lodge a complaint with the Bulgarian Commission for Personal Data Protection. Write to us at ${S.email}.`],
       ['Cookies', 'This site does not use tracking or advertising cookies.'],
     ],
@@ -126,7 +126,7 @@ const X = {
     reviews: [
       { cap: '', alt: 'Съобщение от клиент: „Исках само да ви благодаря. Резултатът от процедурата надмина очакванията ми, а вниманието и усмивката, с които посрещате всеки прекрачил прага на студиото ви са безценни.“' },
       { cap: '', alt: 'Отзив с пет звезди: салонът е малък, но чист и уютен, служителките са лъчезарни, внимателни и професионалисти, които обясняват всичко. Препоръчва екипа.' },
-      { cap: '', alt: 'Съобщение от клиент: благодарност за прекрасното отношение на Злати и Дани и за резултата след серия процедури и една HIFU процедура – целулитът е почти изчезнал.' },
+      { cap: '', alt: 'Съобщение от клиент: благодарност за прекрасното отношение на Злати и Диди и за резултата след серия процедури и една HIFU процедура – целулитът е почти изчезнал.' },
       { cap: '', alt: 'Ръкописна картичка от клиент с поздрав за петия рожден ден на салона и благодарности към екипа.' },
     ],
     social: 'Социални мрежи', messenger: 'Пишете ни в Messenger', call: 'Обадете се', close: 'Затвори', prev: 'Предишна', next: 'Следваща',
@@ -141,7 +141,7 @@ const X = {
     reviews: [
       { cap: '', alt: 'Client message (in Bulgarian): “I just wanted to thank you. The result of the treatment exceeded my expectations, and the attention and smile with which you welcome everyone are priceless.”' },
       { cap: '', alt: 'Five-star review (in Bulgarian): the salon is small but clean and cosy, the staff are radiant, attentive professionals who explain everything. Recommends the team.' },
-      { cap: '', alt: 'Client message (in Bulgarian): thanks for the wonderful attitude of Zlati and Dani and for the result after a series of treatments and one HIFU session – cellulite has almost disappeared.' },
+      { cap: '', alt: 'Client message (in Bulgarian): thanks for the wonderful attitude of Zlati and Didi and for the result after a series of treatments and one HIFU session – cellulite has almost disappeared.' },
       { cap: '', alt: 'Handwritten card from a client with birthday wishes for the salon’s 5th anniversary and thanks to the team.' },
     ],
     social: 'Social media', messenger: 'Message us on Messenger', call: 'Call us', close: 'Close', prev: 'Previous', next: 'Next',
@@ -163,7 +163,7 @@ const N = {
       ['03', 'Честни съвети', 'Първо консултация, после процедура. Ще ви кажем какво наистина ще ви помогне.'],
       ['04', 'Безупречна хигиена', 'Стерилни инструменти и консумативи за еднократна употреба при всяко посещение.'],
     ],
-    teamKicker: 'Екипът', teamTitle: 'Злати и Дани', teamText: 'Двете специалистки зад Beauty Bar Varna. Постоянно се обучават, за да ви предложат най-новите и доказани процедури – с много търпение, усмивка и внимание към детайла.',
+    teamKicker: 'Екипът', teamTitle: 'Злати и Диди', teamText: 'Двете специалистки зад Beauty Bar Varna. Постоянно се обучават, за да ви предложат най-новите и доказани процедури – с много търпение, усмивка и внимание към детайла.',
     teamRole: 'Козметик', ctaTitle: 'Вашият час ви чака.', ctaText: 'Изберете услуга и удобно време – или ни пишете и ще ви помогнем да изберете.', ctaMsg: 'Пиши в Messenger',
   },
   en: {
@@ -180,7 +180,7 @@ const N = {
       ['03', 'Honest advice', 'Consultation first, treatment second. We tell you what will truly help.'],
       ['04', 'Spotless hygiene', 'Sterile tools and single-use consumables at every visit.'],
     ],
-    teamKicker: 'The team', teamTitle: 'Zlati & Dani', teamText: 'The two specialists behind Beauty Bar Varna. Always training to bring you the newest proven treatments – with patience, a smile and attention to detail.',
+    teamKicker: 'The team', teamTitle: 'Zlati & Didi', teamText: 'The two specialists behind Beauty Bar Varna. Always training to bring you the newest proven treatments – with patience, a smile and attention to detail.',
     teamRole: 'Beautician', ctaTitle: 'Your appointment is waiting.', ctaText: 'Pick a service and a time that suits you – or message us and we will help you choose.', ctaMsg: 'Message on Messenger',
   },
 };

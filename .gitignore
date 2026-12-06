@@ -4,3 +4,4 @@ data/
 *.log
 data-demo/
 .wrangler/
+.dev.vars
