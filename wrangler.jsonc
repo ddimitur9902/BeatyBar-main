@@ -3,11 +3,12 @@
   "name": "beatybar-main",
   "main": "worker.js",
   "compatibility_date": "2026-12-04",
-  "triggers": { "crons": ["30 2 * * *"] },
+  "triggers": { "crons": ["30 2 * * *", "0 * * * *"] },
   "assets": {
     "directory": "public",
     "binding": "ASSETS",
-    "run_worker_first": ["/admin", "/admin/*", "/api/*", "/cal/*"]
+    "run_worker_first": ["/admin", "/admin/*", "/api/*", "/cal/*"],
+    "not_found_handling": "404-page"
   },
   "d1_databases": [
     {

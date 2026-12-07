@@ -223,17 +223,18 @@ function whenBg(date, start) {
 function ownerMail(env, b, kind) {
   const lb = bookingLines(b, 'bg');
   const site = (env.SITE_URL || '').replace(/\/$/, '');
-  const head = kind === 'late' ? 'Късна отмяна' : kind === 'cancel' ? 'Отменен час' : 'Нов час';
-  const subject = `${kind === 'new' ? '🌸' : '✖'} ${head}: ${b.name} – ${whenBg(b.date, b.start)} (${lb.st})`;
+  const head = kind === 'late' ? 'Късна отмяна' : kind === 'cancel' ? 'Отменен час' : kind === 'move' ? 'Преместен час' : 'Нов час';
+  const subject = `${kind === 'new' ? '🌸' : kind === 'move' ? '↻' : '✖'} ${head}: ${b.name} – ${whenBg(b.date, b.start)} (${lb.st})`;
   const row = (k, v) => (v ? `<tr><td style="padding:6px 14px 6px 0;color:#6e5d54;white-space:nowrap">${k}</td><td style="padding:6px 0">${v}</td></tr>` : '');
   const tel = String(b.phone || '').replace(/[^\d+]/g, '');
   const html = `<div style="font-family:Arial,sans-serif;max-width:520px;color:#3d322c">
     <div style="background:#3d322c;color:#fff;border-radius:14px 14px 0 0;padding:18px 20px">
       <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#b98d52">${head} · ${esc(lb.st)}</div>
-      <div style="font-family:Georgia,serif;font-size:26px;margin-top:6px${kind !== 'new' ? ';text-decoration:line-through' : ''}">${esc(whenBg(b.date, b.start))}–${toHHMM(b.end)}</div>
+      <div style="font-family:Georgia,serif;font-size:26px;margin-top:6px${kind === 'cancel' || kind === 'late' ? ';text-decoration:line-through' : ''}">${esc(whenBg(b.date, b.start))}–${toHHMM(b.end)}</div>
     </div>
     <div style="background:#faf7f2;border-radius:0 0 14px 14px;padding:14px 20px 18px">
       <table style="border-collapse:collapse;font-size:15px">
+        ${b._from ? row('Беше', '<s>' + esc(whenBg(b._from.date, b._from.start)) + '</s>') : ''}
         ${row('Клиентка', '<b>' + esc(b.name) + '</b>')}
         ${row('Телефон', b.phone ? `<a href="tel:${tel}" style="color:#a35a4e">${esc(b.phone)}</a>` : '')}
         ${row('Имейл', esc(b.email || ''))}
@@ -286,7 +287,7 @@ async function notice(env, b, kind) {
   const lb = bookingLines(b, 'bg');
   const n = {
     id: randHex(8), createdAt: new Date().toISOString(), staffId: b.staffId, kind, bookingId: b.id, date: b.date,
-    title: `${kind === 'late' ? 'Късна отмяна' : kind === 'cancel' ? 'Отменен час' : 'Нов час'} · ${lb.st}`,
+    title: `${kind === 'late' ? 'Късна отмяна' : kind === 'cancel' ? 'Отменен час' : kind === 'move' ? 'Преместен час' : 'Нов час'} · ${lb.st}`,
     body: `${b.name} – ${whenBg(b.date, b.start)}\n${lb.sv}`,
   };
   await env.DB.prepare('INSERT INTO notices (id, createdAt, staffId, kind, bookingId, date, title, body) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)')
@@ -307,7 +308,7 @@ function secHeaders(env) {
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'X-Frame-Options': 'DENY',
     'Content-Security-Policy':
-      "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src https://www.openstreetmap.org; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+      "default-src 'self'; img-src 'self' data: https://*.googleusercontent.com; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src https://www.openstreetmap.org; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
   };
   if (env.NOINDEX) h['X-Robots-Tag'] = 'noindex, nofollow';
   return h;
@@ -451,6 +452,7 @@ const TC = {
     cancelTxt: 'За съжаление се налага да отменим часа ви:',
     moveSubj: 'Часът ви е преместен – Beauty Bar Varna',
     moveTxt: 'Часът ви беше преместен. Новите детайли са:',
+    selfMoveTxt: 'Преместихте часа си успешно. Новите детайли са:',
     sorry: 'Извиняваме се за неудобството. За нов час: ',
     bookAgain: 'запишете се онлайн', orCall: 'или ни се обадете на',
   },
@@ -459,6 +461,7 @@ const TC = {
     cancelTxt: 'Unfortunately we have to cancel your appointment:',
     moveSubj: 'Your appointment was moved – Beauty Bar Varna',
     moveTxt: 'Your appointment has been moved. The new details are:',
+    selfMoveTxt: 'You have moved your appointment. The new details are:',
     sorry: 'We apologise for the inconvenience. To book again: ',
     bookAgain: 'book online', orCall: 'or call us at',
   },
@@ -470,7 +473,7 @@ function notifyClient(env, b, kind, message) {
   const site = (env.SITE_URL || '').replace(/\/$/, '');
   const html = `<div style="font-family:Arial,sans-serif;max-width:520px;color:#3d322c">
     <h2 style="font-family:Georgia,serif;font-weight:normal">Beauty Bar Varna</h2>
-    <p>${t.hello}, ${esc(b.name)}! ${kind === 'cancel' ? t.cancelTxt : t.moveTxt}</p>
+    <p>${t.hello}, ${esc(b.name)}! ${kind === 'cancel' ? t.cancelTxt : kind === 'self-move' ? t.selfMoveTxt : t.moveTxt}</p>
     <table cellpadding="6" style="border-collapse:collapse">
       <tr><td><b>${t.service}</b></td><td>${esc(l.sv)}</td></tr>
       <tr><td><b>${t.staff}</b></td><td>${esc(l.st)}</td></tr>
@@ -553,11 +556,62 @@ async function calendarFeed(env, id) {
   return L.map(icsFold).join('\r\n') + '\r\n';
 }
 
+/* ---------- отзиви от Google (Places API New) ----------
+ * Тайни: GOOGLE_PLACES_KEY (задължително), GOOGLE_PLACE_ID (по желание; без него се търси по име и адрес).
+ * Google дава оценката, броя и до 5 отзива. Кешира се 6 часа, за да не се плаща за всяко отваряне. */
+async function googleReviews(env, ctx, lang) {
+  const key = env.GOOGLE_PLACES_KEY;
+  if (!key) return null;
+  const cacheKey = new Request('https://cache.internal/greviews/v1/' + lang);
+  const cache = caches.default;
+  const hit = await cache.match(cacheKey);
+  if (hit) return hit.json();
+  const H = { 'X-Goog-Api-Key': key, 'Content-Type': 'application/json' };
+  let id = env.GOOGLE_PLACE_ID;
+  if (!id) {
+    const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
+      method: 'POST', headers: { ...H, 'X-Goog-FieldMask': 'places.id' },
+      body: JSON.stringify({ textQuery: 'Beauty Bar Varna, ул. Воден 19, Варна' }),
+    });
+    if (!r.ok) { console.error('[reviews] търсене', r.status, await r.text()); return null; }
+    id = ((await r.json()).places || [])[0]?.id;
+    if (!id) return null;
+  }
+  const r = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(id)}?languageCode=${lang}`, {
+    headers: { ...H, 'X-Goog-FieldMask': 'rating,userRatingCount,reviews,googleMapsUri' },
+  });
+  if (!r.ok) { console.error('[reviews] място', r.status, await r.text()); return null; }
+  const g = await r.json();
+  const out = {
+    rating: g.rating || null,
+    count: g.userRatingCount || null,
+    url: g.googleMapsUri || '',
+    write: `https://search.google.com/local/writereview?placeid=${encodeURIComponent(id)}`,
+    reviews: (g.reviews || []).filter((x) => x.rating >= 4 && (x.text?.text || x.originalText?.text)).map((x) => ({
+      author: x.authorAttribution?.displayName || '',
+      photo: /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//.test(x.authorAttribution?.photoUri || '') ? x.authorAttribution.photoUri : '',
+      link: x.authorAttribution?.uri || '',
+      rating: x.rating,
+      text: (x.text?.text || x.originalText?.text || '').slice(0, 600),
+      when: x.relativePublishTimeDescription || '',
+    })),
+  };
+  ctx.waitUntil(cache.put(cacheKey, new Response(JSON.stringify(out), { headers: { 'Cache-Control': 'max-age=21600' } })));
+  return out;
+}
+
 /* ---------- API ---------- */
 async function api(req, env, ctx, url) {
   const p = url.pathname;
   const q = url.searchParams;
   const m = req.method;
+
+  if (m === 'GET' && p === '/api/reviews') {
+    const lang = q.get('lang') === 'en' ? 'en' : 'bg';
+    let data = null;
+    try { data = await googleReviews(env, ctx, lang); } catch (e) { console.error('[reviews]', e.message); }
+    return json(env, data ? 200 : 503, data || { error: 'unavailable' });
+  }
 
   if (m === 'GET' && p === '/api/config') {
     return json(env, 200, {
@@ -669,6 +723,62 @@ async function api(req, env, ctx, url) {
         ctx.waitUntil(announce(env, b, left < (config.lateCancelHours || 24) * 60 ? 'late' : 'cancel'));
       }
       return json(env, 200, { ok: true });
+    }
+  }
+
+  /* ---------- преместване на час от клиента (линкът от имейла) ----------
+   * Същите процедури, при същия специалист; позволено до lateCancelHours преди часа. */
+  if (p === '/api/reschedule') {
+    const token = m === 'GET' ? q.get('token') || '' : '';
+    if (m === 'GET') {
+      const b = await findBy(env, 'token', token);
+      if (!b || b.status !== 'confirmed') return json(env, 404, { error: 'not_found' });
+      const sv = parseServices(b.serviceIds);
+      if (!sv) return json(env, 400, { error: 'bad_request' });
+      const month = q.get('month') || '';
+      const date = q.get('date') || '';
+      if (/^\d{4}-\d{2}$/.test(month)) {
+        const all = (await busyBetween(env, `${month}-01`, `${month}-31`)).filter((x) => x.id !== b.id);
+        const days = {};
+        for (let d = 1; d <= 31; d++) {
+          const day = `${month}-${String(d).padStart(2, '0')}`;
+          if (!validDate(day)) break;
+          days[day] = slotsFor(all, sv, day, b.staffId).length;
+        }
+        return json(env, 200, { days });
+      }
+      if (!validDate(date)) return json(env, 400, { error: 'bad_request' });
+      const all = (await busyBetween(env, date, date)).filter((x) => x.id !== b.id);
+      return json(env, 200, { slots: slotsFor(all, sv, date, b.staffId).map((s) => s.time) });
+    }
+    if (m === 'POST') {
+      if (rateLimited('move:' + clientIp(req), 10, 3600000)) return json(env, 429, { error: 'too_many' });
+      let body;
+      try { body = await readBody(req); } catch (e) { return json(env, 400, { error: 'bad_request' }); }
+      const b = await findBy(env, 'token', String(body.token || ''));
+      if (!b || b.status !== 'confirmed') return json(env, 404, { error: 'not_found' });
+      if (minutesUntil(b) < (config.lateCancelHours || 24) * 60) return json(env, 409, { error: 'too_late' });
+      const date = String(body.date || '');
+      const time = String(body.time || '');
+      if (!validDate(date) || !/^\d{2}:\d{2}$/.test(time)) return json(env, 400, { error: 'bad_request' });
+      const sv = parseServices(b.serviceIds);
+      const all = (await busyBetween(env, date, date)).filter((x) => x.id !== b.id);
+      if (!sv || !slotsFor(all, sv, date, b.staffId).some((s) => s.time === time)) return json(env, 409, { error: 'slot_taken' });
+      const start = toMin(time);
+      const end = start + (b.end - b.start);
+      /* записва се само ако никой друг не е заел мястото междувременно */
+      const res = await env.DB.prepare(
+        `UPDATE bookings SET date = ?1, start = ?2, end = ?3, remindedAt = NULL WHERE id = ?4 AND status = 'confirmed'
+           AND NOT EXISTS (SELECT 1 FROM bookings o WHERE o.status = 'confirmed' AND o.id != ?4 AND o.date = ?1 AND o.staffId = ?5
+             AND ?2 < o.end + o.buf AND o.start < ?3 + ?6)`
+      ).bind(date, start, end, b.id, b.staffId, b.buf || 0).run();
+      if (!res.meta || !res.meta.changes) return json(env, 409, { error: 'slot_taken' });
+      const nb = { ...b, date, start, end, _from: { date: b.date, start: b.start } };
+      ctx.waitUntil(Promise.all([
+        nb.email ? notifyClient(env, nb, 'self-move') : null,
+        announce(env, nb, 'move'),
+      ]));
+      return json(env, 200, { ok: true, booking: publicBooking(nb, b.lang) });
     }
   }
 
@@ -921,9 +1031,134 @@ async function cleanup(env) {
   console.log('[cleanup] анонимизирани записвания преди', cutoff, (r.meta && r.meta.changes) || 0);
 }
 
+/* ---------- напомняне за предстоящ час (cron всеки час) ---------- */
+const TR = {
+  bg: {
+    subjTomorrow: 'Напомняне: утре имате час – Beauty Bar Varna',
+    subjToday: 'Напомняне: днес имате час – Beauty Bar Varna',
+    tomorrow: 'Напомняме, че утре имате час при нас.',
+    today: 'Напомняме, че днес имате час при нас.',
+    see: 'Очакваме Ви!',
+    cant: 'Не можете да дойдете? Моля, отменете часа, за да го дадем на друг:',
+    call: 'или се обадете на',
+  },
+  en: {
+    subjTomorrow: 'Reminder: your appointment tomorrow – Beauty Bar Varna',
+    subjToday: 'Reminder: your appointment today – Beauty Bar Varna',
+    tomorrow: 'A reminder that you have an appointment with us tomorrow.',
+    today: 'A reminder that you have an appointment with us today.',
+    see: 'We look forward to seeing you!',
+    cant: "Can't make it? Please cancel so we can offer the slot to someone else:",
+    call: 'or call us at',
+  },
+};
+async function sendReminders(env) {
+  const now = nowLocal();
+  const hour = Math.floor(now.minutes / 60);
+  if (hour < 9 || hour > 20) return; /* без имейли през нощта */
+  const { results } = await env.DB.prepare(
+    "SELECT * FROM bookings WHERE status = 'confirmed' AND remindedAt IS NULL AND email != '' AND date BETWEEN ?1 AND ?2"
+  ).bind(now.date, addDays(now.date, 1)).all();
+  const site = (env.SITE_URL || '').replace(/\/$/, '');
+  const freshCutoff = Date.now() - 12 * 3600000;
+  let sent = 0;
+  for (const r of results || []) {
+    const b = rowToBooking(r);
+    const left = minutesUntil(b);
+    /* следващите 26 ч., но поне 3 ч. напред; току-що записаните (под 12 ч.) вече имат потвърждение */
+    if (left > 26 * 60 || left < 180 || Date.parse(b.createdAt) > freshCutoff) continue;
+    const claim = await env.DB.prepare('UPDATE bookings SET remindedAt = ?1 WHERE id = ?2 AND remindedAt IS NULL')
+      .bind(new Date().toISOString(), b.id).run();
+    if (!claim.meta || !claim.meta.changes) continue;
+    const lang = b.lang === 'en' ? 'en' : 'bg';
+    const t = { ...T[lang], ...TR[lang] };
+    const l = bookingLines(b, lang);
+    const isToday = b.date === now.date;
+    const html = `<div style="font-family:Arial,sans-serif;max-width:520px;color:#3d322c">
+    <h2 style="font-family:Georgia,serif;font-weight:normal">Beauty Bar Varna</h2>
+    <p>${t.hello}, ${esc(b.name)}! ${isToday ? t.today : t.tomorrow}</p>
+    <table cellpadding="6" style="border-collapse:collapse">
+      <tr><td><b>${t.service}</b></td><td>${esc(l.sv)}</td></tr>
+      <tr><td><b>${t.staff}</b></td><td>${esc(l.st)}</td></tr>
+      <tr><td><b>${t.when}</b></td><td><b>${esc(l.when)}</b></td></tr>
+      <tr><td><b>${t.addr}</b></td><td>${esc(config.salon.address[lang])}</td></tr>
+    </table>
+    <p>${t.see}</p>
+    <p style="color:#6e5d54">${t.cant} <a href="${site}${lang === 'en' ? '/en' : ''}/cancel.html?token=${b.token}">${t.cancelLink}</a> ${t.call} ${esc(config.salon.phone)}.</p>
+  </div>`;
+    await sendMail(env, b.email, isToday ? t.subjToday : t.subjTomorrow, html);
+    sent++;
+  }
+  if (sent) console.log('[reminders] изпратени', sent);
+}
+
+/* ---------- „Как беше?“ – благодарност и молба за отзив в Google ден след посещението ---------- */
+const TK = {
+  bg: {
+    subj: 'Благодарим ви, че бяхте при нас – Beauty Bar Varna',
+    thanks: 'Благодарим ви, че вчера бяхте при нас!',
+    ask: 'Надяваме се, че сте доволни. Ако имате минута, ще се радваме да споделите впечатленията си в Google – това помага на други хора да ни открият и на нас да ставаме още по-добри.',
+    btn: 'Оставете отзив в Google',
+    unhappy: 'Ако нещо не е било както очаквате, пишете ни директно – искаме да го оправим.',
+    again: 'Запишете следващ час',
+  },
+  en: {
+    subj: 'Thank you for visiting us – Beauty Bar Varna',
+    thanks: 'Thank you for visiting us yesterday!',
+    ask: 'We hope you are happy with the result. If you have a minute, we would love to hear about it on Google – it helps others find us and helps us keep getting better.',
+    btn: 'Leave a review on Google',
+    unhappy: 'If something was not as you expected, please write to us directly – we want to put it right.',
+    again: 'Book your next visit',
+  },
+};
+function reviewUrl(env) {
+  return env.GOOGLE_PLACE_ID
+    ? `https://search.google.com/local/writereview?placeid=${encodeURIComponent(env.GOOGLE_PLACE_ID)}`
+    : 'https://www.google.com/search?kgmid=/g/11lgkv8fvp';
+}
+async function askReviews(env) {
+  if (config.reviewAsk === false) return;
+  const now = nowLocal();
+  const hour = Math.floor(now.minutes / 60);
+  if (hour < 10 || hour > 19) return;
+  const { results } = await env.DB.prepare(
+    "SELECT * FROM bookings WHERE status = 'confirmed' AND reviewAskedAt IS NULL AND email != '' AND date = ?1"
+  ).bind(addDays(now.date, -1)).all();
+  const site = (env.SITE_URL || '').replace(/\/$/, '');
+  const since = new Date(Date.now() - 90 * 86400000).toISOString();
+  const done = new Set();
+  let sent = 0;
+  for (const b of results || []) {
+    const mail = String(b.email).trim().toLowerCase();
+    const claim = await env.DB.prepare('UPDATE bookings SET reviewAskedAt = ?1 WHERE id = ?2 AND reviewAskedAt IS NULL').bind(new Date().toISOString(), b.id).run();
+    if (!claim.meta || !claim.meta.changes) continue;
+    /* един имейл на човек: не и ако вече е питан в последните 90 дни или има два часа вчера */
+    if (done.has(mail)) continue;
+    const recent = await env.DB.prepare('SELECT 1 FROM bookings WHERE lower(email) = ?1 AND id != ?2 AND reviewAskedAt > ?3 AND date < ?4 LIMIT 1')
+      .bind(mail, b.id, since, b.date).first();
+    done.add(mail);
+    if (recent) continue;
+    const lang = b.lang === 'en' ? 'en' : 'bg';
+    const t = { ...T[lang], ...TK[lang] };
+    const html = `<div style="font-family:Arial,sans-serif;max-width:520px;color:#3d322c">
+    <h2 style="font-family:Georgia,serif;font-weight:normal">Beauty Bar Varna</h2>
+    <p>${t.hello}, ${esc(b.name)}! ${t.thanks}</p>
+    <p>${t.ask}</p>
+    <p style="margin:22px 0"><a href="${reviewUrl(env)}" style="display:inline-block;background:#a35a4e;color:#fff;text-decoration:none;padding:12px 24px;border-radius:999px;font-weight:bold">★ ${t.btn}</a></p>
+    <p style="color:#6e5d54">${t.unhappy} ${esc(config.salon.phone)} · <a href="${esc(config.salon.messenger)}" style="color:#a35a4e">Messenger</a></p>
+    ${site ? `<p><a href="${site}${lang === 'en' ? '/en' : ''}/#book" style="color:#a35a4e">${t.again} →</a></p>` : ''}
+  </div>`;
+    await sendMail(env, b.email, t.subj, html);
+    sent++;
+  }
+  if (sent) console.log('[reviews-ask] изпратени', sent);
+}
+
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(cleanup(env));
+    if (event.cron === '30 2 * * *') { ctx.waitUntil(cleanup(env)); return; }
+    ctx.waitUntil(sendReminders(env).catch((e) => console.error('[reminders]', e.message)));
+    ctx.waitUntil(askReviews(env).catch((e) => console.error('[reviews-ask]', e.message)));
   },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);

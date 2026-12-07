@@ -591,7 +591,10 @@
   }
   getJson('/api/config').then(function (c) {
     CFG = c; state.month = todayMonth(); openNow();
-    renderServices(); render();
+    /* ?s=<id> от страниците за процедури – услугата идва вече избрана */
+    var pre = ''; try { pre = new URLSearchParams(location.search).get('s') || ''; } catch (x) {}
+    if (pre && svc(pre)) { state.serviceIds = [pre]; loadDays(); }
+    renderServices(); render(); if (pre && svc(pre)) paintBar();
   }).catch(function () {
     root.textContent = TXT.e_generic;
   });
