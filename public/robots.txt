@@ -1,0 +1,7 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /api/
+Disallow: /cal/
+Disallow: /cancel.html
+Disallow: /en/cancel.html
+Sitemap: https://beatybar-main.ddimitur9952.workers.dev/sitemap.xml

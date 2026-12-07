@@ -4,11 +4,16 @@
  *   public/index.html, public/privacy.html, public/cancel.html        (български)
  *   public/en/index.html, public/en/privacy.html, public/en/cancel.html (английски)
  * Стартиране: node build.js
+ *   + страници за процедури (procedures/*.html), faq.html, vouchers.html, 404.html, robots.txt, sitemap.xml
+ * Стартиране: node build.js
  * Всички текстове са в обекта D по-долу – оттук се редактира съдържанието.
+ * Текстовете за процедурите, въпросите, ваучерите и „Първо посещение“ са в content.js.
  */
 const fs = require('fs');
 const path = require('path');
 const ICON = require('./public/icons.js').svg;
+const { PROCEDURES, FAQ, VOUCHERS, FIRST_VISIT } = require('./content.js');
+const CATALOG = JSON.parse(fs.readFileSync(path.join(__dirname, 'services.json'), 'utf8'));
 const WHY_ICONS = ['welcome', 'tech', 'honest', 'hygiene'];
 
 const config = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8'));
@@ -208,7 +213,14 @@ function offersHtml(L) {
   <p class="eyebrow">${esc(L.offersKicker)}</p>
   <h2>${esc(L.offersTitle)}</h2>
   <p class="section-lead">${esc(L.offersLead)}</p>
-  <div class="offers-grid">${L.offers.map(([f, alt], i) => `<button type="button" class="gal-item offer o${i + 1}" aria-label="${esc(alt)}"><img src="/img/posts/${f}.jpg" alt="${esc(alt + note)}" loading="lazy" decoding="async" data-cap="${esc(alt)}"></button>`).join('')}</div>
+  <div class="offers-grid">${L.offers.map(([f, alt], i) => {
+    /* ваучерът и HIFU водят към своите страници; останалите се отварят в лайтбокс */
+    const link = { 'promo-voucher': [`${L.prefix}/vouchers`, L.lang === 'en' ? 'Order a voucher' : 'Поръчай ваучер'], 'promo-friend': [`${L.prefix}/procedures/hifu`, L.lang === 'en' ? 'About HIFU' : 'Научете за HIFU'] }[f];
+    const img = `<img src="/img/posts/${f}.jpg" alt="${esc(alt + note)}" loading="lazy" decoding="async" data-cap="${esc(alt)}">`;
+    return link
+      ? `<a class="offer offer-link o${i + 1}" href="${link[0]}">${img}<span class="offer-cta">${esc(link[1])} <span aria-hidden="true">→</span></span></a>`
+      : `<button type="button" class="gal-item offer o${i + 1}" aria-label="${esc(alt)}">${img}</button>`;
+  }).join('')}</div>
 </section>`;
 }
 function igHtml(L) {
@@ -253,27 +265,28 @@ function ver(p) {
   try { return p + '?v=' + require('crypto').createHash('md5').update(fs.readFileSync(path.join(__dirname, 'public', p))).digest('hex').slice(0, 8); } catch (e) { return p; }
 }
 
-function layout(L, inner, { page, scripts = [], extraHead = '' }) {
+function layout(L, inner, { page, scripts = [], extraHead = '', title = '', desc = '', index = false }) {
   const p = L.prefix;
-  const alt = page === 'index' ? L.other : `${L.other}${page}.html`.replace('//', '/');
-  const selfPath = page === 'index' ? `${p}/` : `${p}/${page}.html`;
+  const ext = index ? '' : '.html'; /* публичните вътрешни страници са без .html (Cloudflare пренасочва) */
+  const alt = page === 'index' ? L.other : `${L.other}${page}${ext}`.replace('//', '/');
+  const selfPath = page === 'index' ? `${p}/` : `${p}/${page}${ext}`;
   return `<!doctype html>
 <html lang="${L.htmlLang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f7efe9">
-<title>${esc(page === 'index' ? L.title : (page === 'privacy' ? L.privacyTitle : L.cancelTitle) + ' – Beauty Bar Varna')}</title>
-<meta name="description" content="${esc(L.desc)}">
-${page === 'index' ? '' : '<meta name="robots" content="noindex">'}
+<title>${esc(page === 'index' ? L.title : (title || (page === 'privacy' ? L.privacyTitle : page === '404' ? L.nfTitle : L.cancelTitle)) + ' – Beauty Bar Varna')}</title>
+<meta name="description" content="${esc(desc || L.desc)}">
+${page === 'index' || index ? `<link rel="canonical" href="${SITE}${selfPath}">` : '<meta name="robots" content="noindex">'}
 <link rel="alternate" hreflang="bg" href="${L.lang === 'bg' ? selfPath : alt}">
 <link rel="alternate" hreflang="en" href="${L.lang === 'en' ? selfPath : alt}">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/img/logo-b.jpg">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Beauty Bar Varna">
-<meta property="og:title" content="${esc(L.title)}">
-<meta property="og:description" content="${esc(L.desc)}">
+<meta property="og:title" content="${esc(title ? title + ' – Beauty Bar Varna' : L.title)}">
+<meta property="og:description" content="${esc(desc || L.desc)}">
 <meta property="og:image" content="${SITE}/img/cover.jpg">
 <meta property="og:image:width" content="2048"><meta property="og:image:height" content="762">
 <meta property="og:locale" content="${L.lang === 'en' ? 'en_GB' : 'bg_BG'}">
@@ -291,7 +304,7 @@ ${extraHead}
 <div class="topbar"><div class="topbar-in">
   <span class="tb-open" id="tb-open"><i class="dot-live" aria-hidden="true"></i><span id="tb-open-t">${esc(S.address[L.lang])}</span></span>
   <span class="tb-mid">✦ ${L.lang === 'en' ? 'Free consultation &amp; test treatment' : 'Безплатна консултация и тестова процедура'} ✦</span>
-  <a class="tb-phone" href="tel:${esc(S.phone.replace(/s/g, ''))}">${ICONS.phone}${esc(S.phone)}</a>
+  <a class="tb-phone" href="tel:${esc(S.phone.replace(/\s/g, ''))}">${ICONS.phone}${esc(S.phone)}</a>
 </div></div>
 <header class="site-header">
   <a class="brand" href="${p}/"><span class="brand-mark" aria-hidden="true"></span><span class="brand-txt"><b>Beauty Bar</b><small>Varna · Studio</small></span></a>
@@ -301,6 +314,7 @@ ${extraHead}
     <a href="${p}/#services">${esc(L.nav.services)}</a>
     <a href="${p}/#about">${esc(L.nav.about)}</a>
     <a href="${p}/#reviews">${esc(L.nav.reviews)}</a>
+    <a href="${p}/vouchers"${page === 'vouchers' ? ' aria-current="page"' : ''}>${L.lang === 'en' ? 'Vouchers' : 'Ваучери'}</a>
     <a href="${p}/#contact">${esc(L.nav.contact)}</a>
       <i class="nav-ind" aria-hidden="true"></i>
     </span>
@@ -316,11 +330,46 @@ ${extraHead}
 <main id="main">
 ${inner}
 </main>
-<footer class="site-footer">
-  <img class="footer-mark" src="/img/logo-b.jpg" alt="" width="120" height="120" loading="lazy">
-  ${socialLinks(L, 'social-footer')}
-  <p>© ${new Date().getFullYear()} ${esc(S.name)}. ${esc(L.footerRights)}</p>
-  <p><a href="${p}/privacy.html">${esc(L.privacy)}</a></p>
+<footer class="site-footer ft">
+  <div class="ft-cta">
+    <p class="ft-cta-t">${L.lang === 'en' ? 'Ready for some time just for you?' : 'Време е за малко грижа за себе си?'}</p>
+    <a class="btn" href="${p}/#book">${esc(L.nav.book)}</a>
+  </div>
+  <div class="ft-grid">
+    <div class="ft-brand">
+      <img class="footer-mark" src="/img/logo-b.jpg" alt="" width="96" height="96" loading="lazy">
+      <p>${L.lang === 'en' ? 'Face and body care, lashes and brows, HIFU, LPG and laser hair removal in Varna.' : 'Грижа за лицето и тялото, мигли и вежди, HIFU, LPG и лазерна епилация във Варна.'}</p>
+      ${socialLinks(L, 'social-footer')}
+    </div>
+    <div class="ft-col">
+      <h3>${esc(L.contactTitle)}</h3>
+      <ul role="list">
+        <li><a href="https://www.google.com/maps/dir/?api=1&amp;destination=43.2037830,27.9166233" target="_blank" rel="noopener">${esc(S.address[L.lang])}</a></li>
+        <li><a href="tel:${esc(S.phone.replace(/\s/g, ''))}">${esc(S.phone)}</a></li>
+        <li><a href="mailto:${esc(S.email)}">${esc(S.email)}</a></li>
+        <li><a href="${esc(S.messenger)}" target="_blank" rel="noopener">Messenger</a></li>
+      </ul>
+    </div>
+    <div class="ft-col ft-hours">
+      <h3>${esc(L.hours)}</h3>
+      ${hoursBlock(L)}
+    </div>
+    <div class="ft-col">
+      <h3>${L.lang === 'en' ? 'Explore' : 'Разгледайте'}</h3>
+      <ul role="list">
+        <li><a href="${p}/#services">${esc(L.nav.services)}</a></li>
+        <li><a href="${p}/#offers">${esc(L.offersKicker)}</a></li>
+        <li><a href="${p}/#about">${esc(L.nav.about)}</a></li>
+        <li><a href="${p}/#reviews">${esc(L.nav.reviews)}</a></li>
+        <li><a href="${p}/faq">${L.lang === 'en' ? 'FAQ' : 'Въпроси'}</a></li>
+        <li><a href="${p}/vouchers">${L.lang === 'en' ? 'Gift vouchers' : 'Ваучери'}</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="ft-bottom">
+    <p>© ${new Date().getFullYear()} ${esc(S.name)}. ${esc(L.footerRights)}</p>
+    <p><a href="${p}/privacy.html">${esc(L.privacy)}</a></p>
+  </div>
 </footer>
 ${page === 'index' ? `<div class="sticky-cta" id="sticky-cta">
   <a class="btn" href="${p}/#book">${esc(L.stickyBook)}</a>
@@ -415,6 +464,9 @@ ${offersHtml(L)}
 <div class="band-soft"><section class="section" id="services" data-word="${L.lang==='en'?'menu':'цени'}">
   <h2>${esc(L.servicesTitle)}</h2>
   <p class="section-lead">${esc(L.servicesLead)}</p>
+  <nav class="proc-cards" aria-label="${L.lang === 'en' ? 'About the treatments' : 'За процедурите'}">
+    ${CATALOG.categories.map((c) => catCard(L, c)).join('\n    ')}
+  </nav>
   <div id="services-root" class="services-root" aria-live="polite"></div>
   <ul class="notes">${L.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
 </section></div>
@@ -442,12 +494,25 @@ ${offersHtml(L)}
   <h2>${esc(L.reviewsTitle)}</h2>
   <p class="stars" aria-hidden="true">★★★★★</p>
   <p class="section-lead">${esc(L.reviewsLead)}</p>
-  <p class="g-cta"><a class="btn btn-light" href="https://www.google.com/search?kgmid=/g/11lgkv8fvp&amp;hl=${L.lang}" target="_blank" rel="noopener"><span class="g-logo" aria-hidden="true">G</span>${L.lang === 'en' ? 'Read all reviews on Google' : 'Виж всички отзиви в Google'}</a></p>
+  <div class="g-summary" id="g-summary" hidden>
+    <span class="g-logo" aria-hidden="true">G</span>
+    <b class="g-rate" data-g="rating">5.0</b>
+    <span class="g-stars" aria-hidden="true"><i data-g="stars">★★★★★</i></span>
+    <span class="g-count">${L.lang === 'en' ? 'from' : 'от'} <b data-g="count"></b> ${L.lang === 'en' ? 'Google reviews' : 'отзива в Google'}</span>
+  </div>
+  <div class="g-reviews" id="g-reviews" role="list" data-lang="${L.lang}" data-more="${L.lang === 'en' ? 'Read more' : 'Още'}" data-less="${L.lang === 'en' ? 'Less' : 'По-малко'}" hidden></div>
+  <p class="g-cta">
+    <a class="btn btn-light" data-g="url" href="https://www.google.com/search?kgmid=/g/11lgkv8fvp&amp;hl=${L.lang}" target="_blank" rel="noopener"><span class="g-logo" aria-hidden="true">G</span>${L.lang === 'en' ? 'Read all reviews on Google' : 'Виж всички отзиви в Google'}</a>
+    <a class="btn btn-ghost-light" data-g="write" href="https://www.google.com/search?kgmid=/g/11lgkv8fvp&amp;hl=${L.lang}" target="_blank" rel="noopener">★ ${L.lang === 'en' ? 'Leave a review' : 'Оставете отзив'}</a>
+  </p>
+  <p class="g-sub" hidden id="g-sub">${L.lang === 'en' ? 'Messages and cards from our clients' : 'Съобщения и картички от клиентите ни'}</p>
   <ul class="reviews" role="list">
     ${L.reviews.map((r, i) => `<li><button type="button" class="review" data-index="${i}" aria-label="${esc(L.reviewsHint)} (${i + 1}/${L.reviews.length})" style="--r:${[-2.2, 1.6, -1.2, 2.4][i % 4]}deg">
       <img src="/img/review-${i + 1}.jpg" alt="${esc(r.alt)}" loading="lazy" decoding="async" data-cap="${esc(r.cap)}"></button></li>`).join('')}
   </ul>
 </section></div>
+
+${firstVisitHtml(L)}
 
 <section class="section section-tint" id="book" data-word="${L.lang==='en'?'time':'час'}">
   <h2>${esc(L.bookTitle)}</h2>
@@ -489,7 +554,11 @@ ${igHtml(L)}
       <p class="follow">${esc(L.follow)}</p>
       ${socialLinks(L, 'social-contact')}
     </div>
-    <div class="hours"><h3>${esc(L.hours)}</h3>${hoursBlock(L)}<p class="open-status" id="open-status" data-hours="${esc(JSON.stringify(Object.fromEntries(Object.entries(config.hours).filter(([k]) => k !== '_note'))))}" data-open="${esc(L.openNow)}" data-closed="${esc(L.closedNow)}" data-until="${esc(L.until)}" data-opens="${esc(L.opensAt)}" hidden></p></div>
+    <div class="hours"><h3>${esc(L.hours)}</h3>${hoursBlock(L)}<p class="open-status" id="open-status" data-hours="${esc(JSON.stringify(Object.fromEntries(Object.entries(config.hours).filter(([k]) => k !== '_note'))))}" data-open="${esc(L.openNow)}" data-closed="${esc(L.closedNow)}" data-until="${esc(L.until)}" data-opens="${esc(L.opensAt)}" hidden></p>
+      <div class="hours-cta">
+        <p>${L.lang === 'en' ? 'Book online any time – even when we are closed.' : 'Записвайте се онлайн по всяко време – дори когато сме затворени.'}</p>
+        <p class="hero-actions"><a class="btn" href="#book">${esc(L.nav.book)}</a> <a class="btn btn-ghost" href="tel:${esc(S.phone.replace(/\s/g, ''))}">${ICONS.phone}${esc(L.call)}</a></p>
+      </div></div>
   </div>
   <div class="map-card" id="map-card" data-src="https://www.openstreetmap.org/export/embed.html?bbox=27.9126%2C43.2012%2C27.9206%2C43.2062&amp;layer=mapnik&amp;marker=43.2037830%2C27.9166233">
     <div class="map-ph">
@@ -500,11 +569,17 @@ ${igHtml(L)}
       <small>${esc(L.mapNote)}</small>
     </div>
   </div>
-  <p class="map-actions"><a class="btn btn-ghost" href="https://www.google.com/maps/dir/?api=1&amp;destination=43.2037830,27.9166233" target="_blank" rel="noopener">${esc(L.directions)}</a></p>
+  <p class="map-actions"><span>${L.lang === 'en' ? 'Directions:' : 'Упътвания:'}</span>
+    <a class="btn btn-ghost" href="https://www.google.com/maps/dir/?api=1&amp;destination=43.2037830,27.9166233" target="_blank" rel="noopener">Google Maps</a>
+    <a class="btn btn-ghost" href="https://waze.com/ul?ll=43.2037830,27.9166233&amp;navigate=yes" target="_blank" rel="noopener">Waze</a></p>
 </section>${galleryHtml(L)}
-`, { page: 'index', scripts: ['/icons.js', '/app.js', '/ui.js', '/hero.js'], extraHead: `<script type="application/ld+json">${JSON.stringify({
+`, { page: 'index', scripts: ['/icons.js', '/app.js', '/ui.js', '/hero.js', '/reviews.js'], extraHead: `<script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org', '@type': 'BeautySalon', name: S.name, telephone: S.phone, email: S.email,
     address: { '@type': 'PostalAddress', streetAddress: L.lang === 'bg' ? 'ул. Воден 19' : '19 Voden St.', addressLocality: L.lang === 'bg' ? 'Варна' : 'Varna', addressCountry: 'BG' },
+    url: `${SITE}${L.prefix}/`, image: `${SITE}/img/cover.jpg`, logo: `${SITE}/img/logo.png`,
+    geo: { '@type': 'GeoCoordinates', latitude: 43.203783, longitude: 27.9166233 },
+    priceRange: '€€', currenciesAccepted: 'EUR',
+    openingHoursSpecification: openingHours(),
     sameAs: [S.facebook, S.instagram],
   }).replace(/</g, '\\u003c')}</script>` }).replace('<body>', `<body data-lang="${L.lang}">`);
 }
@@ -528,11 +603,224 @@ function cancelPage(L) {
 </section>`, { page: 'cancel', scripts: ['/cancel.js'] }).replace('<body>', `<body data-lang="${L.lang}">`);
 }
 
+/* ---------- страници за процедури, въпроси, ваучери ---------- */
+const jsonLd = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, '\\u003c')}</script>`;
+const DRAFT = {
+  bg: 'ЧЕРНОВА – текстът е общ и трябва да бъде прегледан и одобрен от салона преди публикуване.',
+  en: 'DRAFT – this text is general and must be reviewed and approved by the salon before publishing.',
+};
+const UI = {
+  bg: { home: 'Начало', procs: 'Процедури', what: 'Какво представлява', forWhom: 'Подходящо при', how: 'Как протича', sessions: 'Колко процедури са нужни', before: 'Преди процедурата', after: 'След процедурата', contra: 'Кога не е подходящо', prices: 'Цени', book: 'Запиши', bookNow: 'Запиши час', call: 'Обади се', faq: 'Въпроси', other: 'Други процедури', free: 'Безплатно', min: 'мин.', contraNote: 'Ако имате съмнения, кажете ни на консултацията – ще изберем безопасна алтернатива.', ask: 'Не намерихте отговор?', askText: 'Обадете ни се или ни пишете – отговаряме бързо.' },
+  en: { home: 'Home', procs: 'Treatments', what: 'What it is', forWhom: 'Good for', how: 'How it works', sessions: 'How many sessions', before: 'Before the treatment', after: 'After the treatment', contra: 'When it is not suitable', prices: 'Prices', book: 'Book', bookNow: 'Book now', call: 'Call us', faq: 'Questions', other: 'Other treatments', free: 'Free', min: 'min', contraNote: 'If in doubt, tell us at the consultation – we will choose a safe alternative.', ask: 'Did not find an answer?', askText: 'Call or message us – we reply quickly.' },
+};
+const tel = () => S.phone.replace(/\s/g, '');
+function crumbs(L, items) {
+  return `<nav class="crumbs" aria-label="Breadcrumb"><a href="${L.prefix}/">${esc(UI[L.lang].home)}</a>${items.map(([t, h]) => ` <span aria-hidden="true">/</span> ${h ? `<a href="${h}">${esc(t)}</a>` : `<span aria-current="page">${esc(t)}</span>`}`).join('')}</nav>`;
+}
+function faqList(items) {
+  return items.map(([q, a]) => `<details class="qa"><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n');
+}
+const faqLd = (items) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: items.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
+
+/** карта на категория: икона, име, брой процедури и цена „от“ – без изрязани постове */
+function catCard(L, c) {
+  const all = CATALOG.services.filter((x) => x.cat === c.id);
+  const from = Math.min(...all.filter((x) => x.price).map((x) => x.price));
+  const meta = L.lang === 'en' ? `${all.length} treatments · from ${from} €` : `${all.length} процедури · от ${from} €`;
+  const go = L.lang === 'en' ? 'How it works, aftercare' : 'Как протича, грижи';
+  return `<a class="pc" href="${L.prefix}/procedures/${c.id}"><span class="pc-ico" aria-hidden="true">${ICON(c.id)}</span><b>${esc(c.name[L.lang])}</b><small>${esc(meta)}</small><span class="pc-go">${esc(go)} →</span></a>`;
+}
+
+function procedurePage(L, cat) {
+  const P = PROCEDURES[cat.id];
+  const t = P[L.lang];
+  const u = UI[L.lang];
+  const p = L.prefix;
+  const list = CATALOG.services.filter((s) => s.cat === cat.id);
+  const others = CATALOG.categories.filter((c) => c.id !== cat.id);
+  const ul = (a) => `<ul class="ticks">${a.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  return layout(L, `
+<section class="section proc-hero">
+  <div class="proc-hero-txt">
+    ${crumbs(L, [[u.procs, `${p}/#services`], [cat.name[L.lang], '']])}
+    <h1>${esc(t.h1)}</h1>
+    <p class="lead">${esc(t.lead)}</p>
+    <p class="hero-actions">
+      <a class="btn btn-lg" href="#prices">${esc(u.bookNow)} <span aria-hidden="true">→</span></a>
+      <a class="btn btn-ghost btn-lg" href="tel:${esc(tel())}">${ICONS.phone}${esc(u.call)}</a>
+    </p>
+  </div>
+  <img class="proc-hero-img" src="${P.img}" alt="" loading="eager" decoding="async">
+</section>
+
+<section class="section proc-body">
+  <p class="draft">${esc(DRAFT[L.lang])}</p>
+  <div class="proc-grid">
+    <div><h2 class="h3">${esc(u.what)}</h2><p>${esc(t.what)}</p></div>
+    <div class="proc-card"><h2 class="h3">${esc(u.forWhom)}</h2>${ul(t.forWhom)}</div>
+  </div>
+
+  <h2 class="h3">${esc(u.how)}</h2>
+  <ol class="proc-steps">${t.steps.map(([h, d]) => `<li><b>${esc(h)}</b><span>${esc(d)}</span></li>`).join('')}</ol>
+
+  <div class="proc-note"><h2 class="h3">${esc(u.sessions)}</h2><p>${esc(t.sessions)}</p></div>
+
+  <div class="proc-grid">
+    <div class="proc-card"><h2 class="h3">${esc(u.before)}</h2>${ul(t.before)}</div>
+    <div class="proc-card"><h2 class="h3">${esc(u.after)}</h2>${ul(t.after)}</div>
+  </div>
+
+  <div class="proc-contra"><h2 class="h3">${esc(u.contra)}</h2>${ul(t.contra)}<p><small>${esc(u.contraNote)}</small></p></div>
+</section>
+
+<section class="section proc-prices" id="prices">
+  <h2>${esc(u.prices)}</h2>
+  <ul class="price-list" role="list">
+    ${list.map((s) => `<li><span class="pl-name">${esc(s.name[L.lang])}<small>${s.dur} ${esc(u.min)}</small></span><b class="pl-price">${s.price ? `${s.price} €` : esc(u.free)}</b><a class="btn btn-small" href="${p}/?s=${encodeURIComponent(s.id)}#book">${esc(u.book)}</a></li>`).join('\n    ')}
+  </ul>
+</section>
+
+<section class="section narrow proc-faq">
+  <h2 class="h3">${esc(u.faq)}</h2>
+  ${faqList(t.faq)}
+  <p class="proc-more"><a href="${p}/faq">${esc(FIRST_VISIT[L.lang].faq)} →</a></p>
+</section>
+
+<section class="section proc-others">
+  <h2 class="h3">${esc(u.other)}</h2>
+  <ul class="proc-cards proc-other-list" role="list">${others.map((c) => `<li>${catCard(L, c)}</li>`).join('')}</ul>
+</section>`, {
+    page: `procedures/${cat.id}`, title: t.title, desc: t.metaDesc, index: true, scripts: ['/ui.js'],
+    extraHead: jsonLd(faqLd(t.faq)) + jsonLd({
+      '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+        { '@type': 'ListItem', position: 1, name: u.home, item: `${SITE}${p}/` },
+        { '@type': 'ListItem', position: 2, name: cat.name[L.lang], item: `${SITE}${p}/procedures/${cat.id}` },
+      ],
+    }),
+  }).replace('<body>', `<body data-lang="${L.lang}">`);
+}
+
+function faqPage(L) {
+  const u = UI[L.lang];
+  const groups = FAQ[L.lang];
+  const all = groups.flatMap(([, qs]) => qs);
+  const title = L.lang === 'en' ? 'Frequently asked questions' : 'Често задавани въпроси';
+  return layout(L, `
+<section class="section narrow faq-page">
+  ${crumbs(L, [[title, '']])}
+  <h1 class="page-title">${esc(title)}</h1>
+  <p class="draft">${esc(DRAFT[L.lang])}</p>
+  ${groups.map(([g, qs]) => `<h2 class="h3">${esc(g)}</h2>\n  ${faqList(qs)}`).join('\n  ')}
+  <div class="proc-note faq-ask">
+    <h2 class="h3">${esc(u.ask)}</h2><p>${esc(u.askText)}</p>
+    <p class="hero-actions"><a class="btn" href="tel:${esc(tel())}">${ICONS.phone}${esc(S.phone)}</a> <a class="btn btn-ghost" href="${esc(S.messenger)}" target="_blank" rel="noopener">${ICONS.messenger}Messenger</a></p>
+  </div>
+</section>`, { page: 'faq', title, desc: L.lang === 'en' ? 'Answers about booking, cancellation, payment and treatments at Beauty Bar Varna.' : 'Отговори за записване, отмяна, плащане и процедурите в Beauty Bar Varna.', index: true, scripts: ['/ui.js'], extraHead: jsonLd(faqLd(all)) })
+    .replace('<body>', `<body data-lang="${L.lang}">`);
+}
+
+function voucherPage(L) {
+  const V = VOUCHERS[L.lang];
+  const msg = (a) => `${S.messenger}?text=${encodeURIComponent(a ? `${V.msg} ${a} €.` : V.msg.replace(/ на стойност$| worth$/, '') + '.')}`;
+  return layout(L, `
+<section class="section proc-hero voucher-hero">
+  <div class="proc-hero-txt">
+    ${crumbs(L, [[V.title, '']])}
+    <h1>${esc(V.h1)}</h1>
+    <p class="lead">${esc(V.lead)}</p>
+    <p class="hero-actions"><a class="btn btn-lg" href="#amounts">${esc(V.amountsTitle)} <span aria-hidden="true">↓</span></a> <a class="btn btn-ghost btn-lg" href="${esc(msg(0))}" target="_blank" rel="noopener">${ICONS.messenger}${esc(V.order)}</a></p>
+    <ul class="v-perks" role="list">${V.perks.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+  </div>
+  <img class="proc-hero-img" src="/img/posts/promo-voucher.jpg" alt="" width="1748" height="1240" loading="eager" decoding="async">
+</section>
+<section class="section v-main" id="amounts">
+  <h2 class="h3">${esc(V.amountsTitle)}</h2>
+  <ul class="v-amounts" role="list">
+    ${VOUCHERS.amounts.map((a) => `<li><a class="v-card" href="${esc(msg(a))}" target="_blank" rel="noopener"><span class="v-brand">Beauty Bar · Varna</span><b>${a} €</b><span class="v-cta">${esc(V.order)} →</span></a></li>`).join('\n    ')}
+    <li><a class="v-card v-custom" href="${esc(msg(0))}" target="_blank" rel="noopener"><span class="v-brand">Beauty Bar · Varna</span><b>${esc(V.custom)}</b><span class="v-cta">${esc(V.order)} →</span></a></li>
+  </ul>
+  <p class="section-lead">${esc(V.orService)}</p>
+  <h2 class="h3">${esc(V.howTitle)}</h2>
+  <ol class="proc-steps">${V.how.map(([h, d]) => `<li><b>${esc(h)}</b><span>${esc(d)}</span></li>`).join('')}</ol>
+  <div class="proc-grid">
+    <div class="proc-card"><h2 class="h3">${esc(V.termsTitle)}</h2><ul class="ticks">${V.terms.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>
+    <div class="proc-card voucher-contact">
+      <p class="hero-actions"><a class="btn" href="${esc(msg(0))}" target="_blank" rel="noopener">${ICONS.messenger}${esc(V.order)}</a> <a class="btn btn-ghost" href="tel:${esc(tel())}">${ICONS.phone}${esc(V.call)}</a></p>
+      <p class="draft">${esc(DRAFT[L.lang])}</p>
+    </div>
+  </div>
+</section>`, { page: 'vouchers', title: V.title, desc: V.metaDesc, index: true, scripts: ['/ui.js'] })
+    .replace('<body>', `<body data-lang="${L.lang}">`);
+}
+
+function firstVisitHtml(L) {
+  const F = FIRST_VISIT[L.lang];
+  return `<section class="section first-visit" id="first-visit">
+  <p class="eyebrow">${esc(F.kicker)}</p>
+  <h2>${esc(F.title)}</h2>
+  <p class="section-lead">${esc(F.lead)}</p>
+  <ol class="fv-steps">${F.steps.map(([h, d], i) => `<li><span class="fv-n" aria-hidden="true">0${i + 1}</span><b>${esc(h)}</b><span>${esc(d)}</span></li>`).join('')}</ol>
+  <p class="hero-actions"><a class="btn" href="#book">${esc(F.cta)} <span aria-hidden="true">→</span></a> <a class="btn btn-ghost" href="${L.prefix}/faq">${esc(F.faq)}</a></p>
+</section>`;
+}
+
+/** работно време от config.json във вида на schema.org */
+function openingHours() {
+  const names = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const groups = new Map();
+  for (let d = 0; d < 7; d++) {
+    const h = config.hours[String(d)];
+    if (!h) continue;
+    const k = h.join('-');
+    if (!groups.has(k)) groups.set(k, { '@type': 'OpeningHoursSpecification', dayOfWeek: [], opens: h[0], closes: h[1] });
+    groups.get(k).dayOfWeek.push(names[d]);
+  }
+  return [...groups.values()];
+}
+
+/** страница „не е намерено“ – двуезична, Cloudflare я връща за всеки липсващ адрес */
+function notFoundPage() {
+  const L = { ...D.bg, nfTitle: 'Страницата не е намерена' };
+  return layout(L, `
+<section class="section narrow" style="text-align:center">
+  <p class="eyebrow">404</p>
+  <h1 class="page-title">Страницата не е намерена</h1>
+  <p>Възможно е адресът да е сгрешен или страницата да е преместена.</p>
+  <p lang="en"><i>Page not found. The address may be wrong or the page has moved.</i></p>
+  <p style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:24px">
+    <a class="btn" href="/#book">Запиши час</a>
+    <a class="btn btn-ghost" href="/">Към началото</a>
+    <a class="btn btn-ghost" href="/en/" lang="en">English</a>
+  </p>
+</section>`, { page: '404' }).replace('<body>', '<body data-lang="bg">');
+}
+
 for (const L of [D.bg, D.en]) {
   const dir = path.join(__dirname, 'public', L.prefix.replace(/^\//, ''));
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'index.html'), indexPage(L));
   fs.writeFileSync(path.join(dir, 'privacy.html'), privacyPage(L));
   fs.writeFileSync(path.join(dir, 'cancel.html'), cancelPage(L));
+  fs.writeFileSync(path.join(dir, 'faq.html'), faqPage(L));
+  fs.writeFileSync(path.join(dir, 'vouchers.html'), voucherPage(L));
+  fs.mkdirSync(path.join(dir, 'procedures'), { recursive: true });
+  for (const cat of CATALOG.categories) fs.writeFileSync(path.join(dir, 'procedures', `${cat.id}.html`), procedurePage(L, cat));
 }
+fs.writeFileSync(path.join(__dirname, 'public', '404.html'), notFoundPage());
+fs.writeFileSync(path.join(__dirname, 'public', 'robots.txt'), [
+  'User-agent: *', 'Disallow: /admin/', 'Disallow: /api/', 'Disallow: /cal/',
+  'Disallow: /cancel.html', 'Disallow: /en/cancel.html', `Sitemap: ${SITE}/sitemap.xml`, '',
+].join('\n'));
+const today = new Date().toISOString().slice(0, 10);
+/* всяка публична страница на двата езика, с връзка към другия език */
+const PUBLIC_PAGES = ['/', '/faq', '/vouchers', ...CATALOG.categories.map((c) => `/procedures/${c.id}`)];
+const urls = PUBLIC_PAGES.flatMap((pg) => {
+  const alts = `<xhtml:link rel="alternate" hreflang="bg" href="${SITE}${pg}"/><xhtml:link rel="alternate" hreflang="en" href="${SITE}/en${pg}"/>`;
+  return [`${SITE}${pg}`, `${SITE}/en${pg}`].map((loc) => `  <url><loc>${loc}</loc><lastmod>${today}</lastmod>${alts}</url>`);
+});
+fs.writeFileSync(path.join(__dirname, 'public', 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${urls.join('\n')}
+</urlset>
+`);
 console.log('Страниците са генерирани в ./public');

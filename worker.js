@@ -307,7 +307,7 @@ function secHeaders(env) {
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'X-Frame-Options': 'DENY',
     'Content-Security-Policy':
-      "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src https://www.openstreetmap.org; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+      "default-src 'self'; img-src 'self' data: https://*.googleusercontent.com; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-src https://www.openstreetmap.org; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
   };
   if (env.NOINDEX) h['X-Robots-Tag'] = 'noindex, nofollow';
   return h;
@@ -553,11 +553,62 @@ async function calendarFeed(env, id) {
   return L.map(icsFold).join('\r\n') + '\r\n';
 }
 
+/* ---------- отзиви от Google (Places API New) ----------
+ * Тайни: GOOGLE_PLACES_KEY (задължително), GOOGLE_PLACE_ID (по желание; без него се търси по име и адрес).
+ * Google дава оценката, броя и до 5 отзива. Кешира се 6 часа, за да не се плаща за всяко отваряне. */
+async function googleReviews(env, ctx, lang) {
+  const key = env.GOOGLE_PLACES_KEY;
+  if (!key) return null;
+  const cacheKey = new Request('https://cache.internal/greviews/v1/' + lang);
+  const cache = caches.default;
+  const hit = await cache.match(cacheKey);
+  if (hit) return hit.json();
+  const H = { 'X-Goog-Api-Key': key, 'Content-Type': 'application/json' };
+  let id = env.GOOGLE_PLACE_ID;
+  if (!id) {
+    const r = await fetch('https://places.googleapis.com/v1/places:searchText', {
+      method: 'POST', headers: { ...H, 'X-Goog-FieldMask': 'places.id' },
+      body: JSON.stringify({ textQuery: 'Beauty Bar Varna, ул. Воден 19, Варна' }),
+    });
+    if (!r.ok) { console.error('[reviews] търсене', r.status, await r.text()); return null; }
+    id = ((await r.json()).places || [])[0]?.id;
+    if (!id) return null;
+  }
+  const r = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(id)}?languageCode=${lang}`, {
+    headers: { ...H, 'X-Goog-FieldMask': 'rating,userRatingCount,reviews,googleMapsUri' },
+  });
+  if (!r.ok) { console.error('[reviews] място', r.status, await r.text()); return null; }
+  const g = await r.json();
+  const out = {
+    rating: g.rating || null,
+    count: g.userRatingCount || null,
+    url: g.googleMapsUri || '',
+    write: `https://search.google.com/local/writereview?placeid=${encodeURIComponent(id)}`,
+    reviews: (g.reviews || []).filter((x) => x.rating >= 4 && (x.text?.text || x.originalText?.text)).map((x) => ({
+      author: x.authorAttribution?.displayName || '',
+      photo: /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//.test(x.authorAttribution?.photoUri || '') ? x.authorAttribution.photoUri : '',
+      link: x.authorAttribution?.uri || '',
+      rating: x.rating,
+      text: (x.text?.text || x.originalText?.text || '').slice(0, 600),
+      when: x.relativePublishTimeDescription || '',
+    })),
+  };
+  ctx.waitUntil(cache.put(cacheKey, new Response(JSON.stringify(out), { headers: { 'Cache-Control': 'max-age=21600' } })));
+  return out;
+}
+
 /* ---------- API ---------- */
 async function api(req, env, ctx, url) {
   const p = url.pathname;
   const q = url.searchParams;
   const m = req.method;
+
+  if (m === 'GET' && p === '/api/reviews') {
+    const lang = q.get('lang') === 'en' ? 'en' : 'bg';
+    let data = null;
+    try { data = await googleReviews(env, ctx, lang); } catch (e) { console.error('[reviews]', e.message); }
+    return json(env, data ? 200 : 503, data || { error: 'unavailable' });
+  }
 
   if (m === 'GET' && p === '/api/config') {
     return json(env, 200, {
@@ -921,9 +972,71 @@ async function cleanup(env) {
   console.log('[cleanup] анонимизирани записвания преди', cutoff, (r.meta && r.meta.changes) || 0);
 }
 
+/* ---------- напомняне за предстоящ час (cron всеки час) ---------- */
+const TR = {
+  bg: {
+    subjTomorrow: 'Напомняне: утре имате час – Beauty Bar Varna',
+    subjToday: 'Напомняне: днес имате час – Beauty Bar Varna',
+    tomorrow: 'Напомняме, че утре имате час при нас.',
+    today: 'Напомняме, че днес имате час при нас.',
+    see: 'Очакваме Ви!',
+    cant: 'Не можете да дойдете? Моля, отменете часа, за да го дадем на друг:',
+    call: 'или се обадете на',
+  },
+  en: {
+    subjTomorrow: 'Reminder: your appointment tomorrow – Beauty Bar Varna',
+    subjToday: 'Reminder: your appointment today – Beauty Bar Varna',
+    tomorrow: 'A reminder that you have an appointment with us tomorrow.',
+    today: 'A reminder that you have an appointment with us today.',
+    see: 'We look forward to seeing you!',
+    cant: "Can't make it? Please cancel so we can offer the slot to someone else:",
+    call: 'or call us at',
+  },
+};
+async function sendReminders(env) {
+  const now = nowLocal();
+  const hour = Math.floor(now.minutes / 60);
+  if (hour < 9 || hour > 20) return; /* без имейли през нощта */
+  const { results } = await env.DB.prepare(
+    "SELECT * FROM bookings WHERE status = 'confirmed' AND remindedAt IS NULL AND email != '' AND date BETWEEN ?1 AND ?2"
+  ).bind(now.date, addDays(now.date, 1)).all();
+  const site = (env.SITE_URL || '').replace(/\/$/, '');
+  const freshCutoff = Date.now() - 12 * 3600000;
+  let sent = 0;
+  for (const r of results || []) {
+    const b = rowToBooking(r);
+    const left = minutesUntil(b);
+    /* следващите 26 ч., но поне 3 ч. напред; току-що записаните (под 12 ч.) вече имат потвърждение */
+    if (left > 26 * 60 || left < 180 || Date.parse(b.createdAt) > freshCutoff) continue;
+    const claim = await env.DB.prepare('UPDATE bookings SET remindedAt = ?1 WHERE id = ?2 AND remindedAt IS NULL')
+      .bind(new Date().toISOString(), b.id).run();
+    if (!claim.meta || !claim.meta.changes) continue;
+    const lang = b.lang === 'en' ? 'en' : 'bg';
+    const t = { ...T[lang], ...TR[lang] };
+    const l = bookingLines(b, lang);
+    const isToday = b.date === now.date;
+    const html = `<div style="font-family:Arial,sans-serif;max-width:520px;color:#3d322c">
+    <h2 style="font-family:Georgia,serif;font-weight:normal">Beauty Bar Varna</h2>
+    <p>${t.hello}, ${esc(b.name)}! ${isToday ? t.today : t.tomorrow}</p>
+    <table cellpadding="6" style="border-collapse:collapse">
+      <tr><td><b>${t.service}</b></td><td>${esc(l.sv)}</td></tr>
+      <tr><td><b>${t.staff}</b></td><td>${esc(l.st)}</td></tr>
+      <tr><td><b>${t.when}</b></td><td><b>${esc(l.when)}</b></td></tr>
+      <tr><td><b>${t.addr}</b></td><td>${esc(config.salon.address[lang])}</td></tr>
+    </table>
+    <p>${t.see}</p>
+    <p style="color:#6e5d54">${t.cant} <a href="${site}${lang === 'en' ? '/en' : ''}/cancel.html?token=${b.token}">${t.cancelLink}</a> ${t.call} ${esc(config.salon.phone)}.</p>
+  </div>`;
+    await sendMail(env, b.email, isToday ? t.subjToday : t.subjTomorrow, html);
+    sent++;
+  }
+  if (sent) console.log('[reminders] изпратени', sent);
+}
+
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(cleanup(env));
+    if (event.cron === '30 2 * * *') ctx.waitUntil(cleanup(env));
+    else ctx.waitUntil(sendReminders(env).catch((e) => console.error('[reminders]', e.message)));
   },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);

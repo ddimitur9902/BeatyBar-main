@@ -454,3 +454,207 @@ body.booked .ticket::before { content: "✓ " attr(data-ok); position: absolute;
   .cal-wrap > :last-child { padding: 24px 22px; }
   .slots { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; }
 }
+
+/* ===== живи отзиви от Google (reviews.js) ===== */
+.g-summary { display: inline-flex; align-items: center; gap: .7rem; flex-wrap: wrap; margin: 1.4rem 0 0; padding: .7rem 1.2rem .7rem .8rem;
+  border: 1px solid rgba(255, 255, 255, .14); border-radius: 999px; background: rgba(255, 255, 255, .06); color: #e9dcd4; }
+.g-summary[hidden] { display: none; }
+.g-rate { font: 600 1.9rem/1 var(--serif); color: #fff; }
+.g-stars { color: var(--sand, #d4a387); letter-spacing: .12em; font-style: normal; }
+.g-stars i { font-style: normal; }
+.g-count { font-size: .9rem; color: #cdbcb2; }
+.g-count b { color: #fff; font-weight: 600; }
+.g-reviews { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 1.2rem; margin-top: 2rem; }
+.g-reviews[hidden] { display: none; }
+.g-rv { position: relative; display: flex; flex-direction: column; gap: .7rem; padding: 1.5rem 1.4rem 1.2rem; border-radius: var(--radius, 18px);
+  background: #fffaf6; color: var(--ink); box-shadow: 0 20px 40px -24px rgba(0, 0, 0, .55); }
+.g-rv-q { position: absolute; top: .2rem; right: 1rem; font: italic 600 4.5rem/1 var(--serif); color: var(--blush); pointer-events: none; }
+.g-rv-stars { margin: 0; color: var(--gold); letter-spacing: .12em; font-size: .95rem; }
+.g-rv-text { margin: 0; font-size: .95rem; line-height: 1.6; }
+.g-rv-text.clamp { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.g-rv-more { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--rose); font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.g-rv footer { margin-top: auto; display: flex; align-items: center; gap: .7rem; padding-top: .8rem; border-top: 1px solid var(--line); }
+.g-rv footer b { display: block; font-size: .92rem; } .g-rv footer b a { color: inherit; text-decoration: none; }
+.g-rv footer small { color: var(--muted); font-size: .78rem; }
+.g-ava { flex: none; width: 2.5rem; height: 2.5rem; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--rose-soft); }
+.g-ava img { width: 100%; height: 100%; object-fit: cover; }
+.g-ava span { font: 600 1.1rem var(--serif); color: var(--rose); font-style: normal; }
+.g-cta { display: flex; flex-wrap: wrap; gap: .8rem; }
+.btn-ghost-light { background: transparent; color: #fff; border: 1.5px solid rgba(255, 255, 255, .35); box-shadow: none; }
+.btn-ghost-light:hover { background: #fff; color: var(--ink); border-color: #fff; }
+.g-sub { margin: 3rem 0 0; font: italic 500 1.5rem/1.2 var(--serif); color: #fff; }
+.g-sub[hidden] { display: none; }
+@media (max-width: 640px) {
+  .g-reviews { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin-left: calc(-1 * var(--pad)); margin-right: calc(-1 * var(--pad)); padding: 0 var(--pad) .8rem; }
+  .g-rv { flex: 0 0 85%; scroll-snap-align: start; }
+}
+
+/* ===== footer: колони вместо празно място ===== */
+.site-footer.ft { text-align: left; padding: 0 var(--pad) 1.5rem; color: #cdb5b0;
+  background: var(--ink) radial-gradient(60% 90% at 10% 0%, rgba(212, 163, 135, .16), transparent 70%); }
+.ft > * { max-width: var(--wrap); margin-left: auto; margin-right: auto; }
+.ft-cta { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem 2rem; flex-wrap: wrap;
+  padding: clamp(2.2rem, 5vw, 3.5rem) 0; border-bottom: 1px solid rgba(255, 255, 255, .1); }
+.ft-cta-t { margin: 0; font: italic 500 clamp(1.7rem, 3.4vw, 2.6rem)/1.1 var(--serif); color: #fff; max-width: 18em; }
+.ft-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr .8fr; gap: clamp(1.8rem, 4vw, 3.5rem); padding: clamp(2.2rem, 5vw, 3.5rem) 0; }
+.ft .footer-mark { width: 4.5rem; height: 4.5rem; margin: 0 0 1rem; }
+.ft-brand p { margin: 0 0 1.2rem; max-width: 22em; line-height: 1.6; }
+.ft .social { justify-content: flex-start; margin: 0; }
+.ft-col h3 { margin: 0 0 1rem; font: 600 .74rem/1 inherit; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); }
+.ft-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.ft-col a { color: #f6e9e4; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .3s; overflow-wrap: anywhere; }
+.ft-col a:hover { background-size: 100% 1px; }
+.ft-hours .hours-row { max-width: none; border-bottom: 1px dashed rgba(255, 255, 255, .12); padding: .35rem 0; gap: 1rem; }
+.ft-hours .hours-row span:last-child { color: #fff; white-space: nowrap; }
+.ft-bottom { display: flex; justify-content: space-between; gap: .5rem 1.5rem; flex-wrap: wrap; padding-top: 1.2rem; border-top: 1px solid rgba(255, 255, 255, .1); font-size: .85rem; }
+.ft-bottom p { margin: 0; }
+@media (max-width: 900px) { .ft-grid { grid-template-columns: 1fr 1fr; } .ft-brand { grid-column: 1 / -1; } }
+@media (max-width: 520px) { .ft-grid { grid-template-columns: 1fr; } .ft-cta { flex-direction: column; align-items: flex-start; } }
+.ft .footer-mark { opacity: 1; }
+@media (max-width: 760px) {
+  .site-footer.ft { padding-bottom: 6.5rem; }
+  .ft-grid > .ft-col:not(:last-child) { display: none; } /* контактите и часовете са точно над footer-а */
+  .ft-col ul { grid-template-columns: 1fr 1fr; }
+}
+
+/* ===== карти към страниците за процедури (икона, име, брой, цена „от“) ===== */
+.proc-cards { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: .9rem; margin: 1.6rem 0 2rem; }
+.proc-cards li { display: flex; }
+.pc { flex: 1; display: flex; flex-direction: column; gap: .35rem; padding: 1.3rem 1.2rem 1.15rem; border-radius: var(--radius); background: #fff; border: 1px solid var(--line);
+  color: var(--ink); text-decoration: none; transition: transform .25s, box-shadow .25s, border-color .25s; }
+.pc:hover { transform: translateY(-4px); border-color: var(--rose); box-shadow: 0 18px 34px -22px rgba(70, 30, 38, .45); }
+.pc-ico { display: grid; place-items: center; width: 3rem; height: 3rem; margin-bottom: .5rem; border-radius: 50%; background: var(--rose-soft); color: var(--rose); }
+.pc-ico svg { width: 1.6rem; height: 1.6rem; }
+.pc b { font: 500 1.3rem/1.15 var(--serif); }
+.pc small { color: var(--muted); font-size: .82rem; }
+.pc-go { margin-top: auto; padding-top: .8rem; font-size: .82rem; font-weight: 600; color: var(--rose); }
+@media (max-width: 1000px) { .proc-cards { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 640px) {
+  .proc-cards { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; margin-left: calc(-1 * var(--pad)); margin-right: calc(-1 * var(--pad)); padding: 0 var(--pad) .6rem; }
+  .proc-cards > a, .proc-cards > li { flex: 0 0 62%; scroll-snap-align: start; }
+}
+
+/* предложения, които водят към страница */
+.offer-link { display: block; cursor: pointer; text-decoration: none; }
+.offer-cta { position: absolute; left: 1rem; bottom: 1rem; padding: .55rem 1.1rem; border-radius: 999px; background: var(--rose); color: #fff; font-size: .88rem; font-weight: 600; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .5); transition: transform .25s; }
+.offer-link:hover .offer-cta { transform: translateY(-3px); }
+
+/* ===== първо посещение ===== */
+.fv-steps { list-style: none; padding: 0; margin: 2rem 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem; counter-reset: none; }
+.fv-steps li { position: relative; display: flex; flex-direction: column; gap: .4rem; padding: 1.4rem 1.3rem 1.3rem; border-radius: var(--radius); background: #fff; border: 1px solid var(--line); }
+.fv-n { font: italic 500 2.6rem/1 var(--serif); color: var(--rose); opacity: .85; margin-bottom: .3rem; }
+.fv-steps b { font-size: 1.02rem; }
+.fv-steps li > span:last-child { color: var(--muted); font-size: .92rem; line-height: 1.55; }
+@media (max-width: 900px) { .fv-steps { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { .fv-steps { grid-template-columns: 1fr; } }
+
+/* ===== общи части за вътрешните страници ===== */
+.crumbs { font-size: .82rem; color: var(--muted); margin-bottom: 1rem; }
+.crumbs a { color: var(--muted); text-decoration: none; } .crumbs a:hover { color: var(--rose); }
+.crumbs [aria-current] { color: var(--ink); }
+.proc-hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: clamp(1.5rem, 4vw, 4rem); align-items: center; }
+.proc-hero h1 { font-size: clamp(2.4rem, 5vw, 4.4rem); line-height: 1; letter-spacing: -.02em; margin: 0 0 1rem; }
+.proc-hero .lead { font-size: 1.1rem; max-width: 34em; }
+.proc-hero-img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 12rem 12rem var(--radius) var(--radius); box-shadow: var(--shadow); }
+.hero-actions { display: flex; flex-wrap: wrap; gap: .8rem; }
+.proc-body { padding-top: 0 !important; }
+.proc-body .h3, .proc-others .h3, .faq-page .h3, .voucher-hero ~ .section .h3 { font-size: clamp(1.5rem, 2.4vw, 2rem); margin: 2.4rem 0 1rem; }
+.proc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; align-items: start; }
+.proc-grid > div > .h3:first-child { margin-top: 2.4rem; }
+.proc-card { padding: .2rem 1.5rem 1.4rem; border-radius: var(--radius); background: #fff; border: 1px solid var(--line); }
+.proc-card .h3:first-child { margin-top: 1.2rem !important; }
+.ticks { list-style: none; padding: 0; margin: 0; display: grid; gap: .55rem; }
+.ticks li { position: relative; padding-left: 1.6rem; line-height: 1.55; }
+.ticks li::before { content: ""; position: absolute; left: .1rem; top: .45em; width: .7rem; height: .4rem; border-left: 2px solid var(--rose); border-bottom: 2px solid var(--rose); transform: rotate(-45deg); }
+.proc-steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; counter-reset: st; }
+.proc-steps li { counter-increment: st; display: flex; flex-direction: column; gap: .35rem; padding: 1.2rem; border-radius: var(--radius); background: var(--tint); }
+.proc-steps li::before { content: counter(st, decimal-leading-zero); font: italic 500 1.8rem/1 var(--serif); color: var(--rose); }
+.proc-steps span { color: var(--muted); font-size: .92rem; }
+.proc-note { margin-top: 2.4rem; padding: .2rem 1.6rem 1.4rem; border-left: 3px solid var(--gold); background: #fffaf3; border-radius: 0 var(--radius) var(--radius) 0; }
+.proc-note .h3 { margin-top: 1.2rem !important; }
+.proc-contra { margin-top: 2.4rem; padding: .2rem 1.6rem 1.2rem; border-radius: var(--radius); background: #fbf0ef; border: 1px solid #f0d8d6; }
+.proc-contra .h3 { margin-top: 1.2rem !important; }
+.proc-contra .ticks li::before { width: .55rem; height: .55rem; border: 0; border-radius: 50%; background: var(--rose); transform: none; top: .55em; }
+@media (max-width: 900px) { .proc-steps { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 760px) {
+  .proc-hero { grid-template-columns: 1fr; }
+  .proc-hero-img { aspect-ratio: 16 / 10; border-radius: var(--radius); order: -1; }
+  .proc-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) { .proc-steps { grid-template-columns: 1fr; } }
+
+/* цени на страница за процедура */
+.price-list { list-style: none; padding: 0; margin: 1.6rem 0 0; display: grid; gap: .6rem; }
+.price-list li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 1rem; padding: .85rem 1rem .85rem 1.3rem; background: #fff; border-radius: 14px; border: 1px solid var(--line); }
+.pl-name small { display: block; color: var(--muted); font-size: .8rem; margin-top: .15rem; }
+.pl-price { font: 600 1.25rem/1 var(--serif); color: var(--rose); white-space: nowrap; }
+@media (max-width: 520px) { .price-list li { grid-template-columns: 1fr auto; } .price-list .btn { grid-column: 1 / -1; justify-self: start; } }
+
+/* въпроси (details) */
+.qa { border-bottom: 1px solid var(--line); }
+.qa summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 1rem; padding: 1.05rem 0; font-weight: 600; }
+.qa summary::-webkit-details-marker { display: none; }
+.qa summary::after { content: "+"; flex: none; display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%; border: 1px solid var(--line); color: var(--rose); font-weight: 400; transition: transform .25s, background .25s; }
+.qa[open] summary::after { transform: rotate(45deg); background: var(--rose-soft); }
+.qa p { margin: 0 0 1.1rem; color: var(--muted); line-height: 1.65; max-width: 44em; }
+.proc-more { margin-top: 1.4rem; } .proc-more a { color: var(--rose); font-weight: 600; }
+.faq-ask { margin-top: 3rem; }
+
+
+/* ваучери */
+.v-amounts { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; }
+.v-card { display: flex; flex-direction: column; justify-content: space-between; gap: 1.2rem; min-height: 9.5rem; padding: 1.1rem 1.2rem; border-radius: 16px; text-decoration: none; color: #fff;
+  background: var(--ink) radial-gradient(80% 120% at 100% 0%, rgba(212, 163, 135, .35), transparent 60%); box-shadow: var(--shadow); transition: transform .25s; }
+.v-card:hover { transform: translateY(-4px) rotate(-1deg); }
+.v-brand { font-size: .68rem; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
+.v-card b { font: 500 2.4rem/1 var(--serif); }
+.v-custom b { font-size: 1.6rem; }
+.v-cta { font-size: .82rem; color: #e9dcd4; }
+.voucher-contact { display: flex; flex-direction: column; justify-content: center; }
+.voucher-contact .hero-actions { margin-top: 1.4rem; }
+@media (max-width: 900px) { .v-amounts { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 520px) { .v-amounts { grid-template-columns: 1fr 1fr; } }
+.voucher-hero { grid-template-columns: 1fr 1fr; padding-bottom: clamp(1.5rem, 3vw, 2.5rem) !important; }
+.voucher-hero .proc-hero-img { aspect-ratio: 1748 / 1240; height: auto; object-fit: contain; border-radius: var(--radius); transform: rotate(2deg); }
+.voucher-hero .hero-actions { margin-top: 1.6rem; }
+.v-main { padding-top: clamp(1.5rem, 3vw, 2.5rem) !important; }
+.v-main > .h3:first-child { margin-top: 0 !important; }
+.v-perks { list-style: none; padding: 0; margin: 1.6rem 0 0; display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; font-size: .9rem; color: var(--muted); }
+.v-perks li { display: flex; align-items: center; gap: .45rem; }
+.v-perks li::before { content: "✦"; color: var(--gold); font-size: .8rem; }
+@media (max-width: 760px) { .voucher-hero .proc-hero-img { transform: none; } }
+.faq-page .page-title { font-size: clamp(2.4rem, 5vw, 3.8rem); line-height: 1.05; margin: 0 0 1rem; }
+
+/* ===== довършване: празни места и размери (преглед 2026-12-07) ===== */
+/* къси страници – footer-ът да стига до долу, без празна ивица под него */
+main:has(> .section.narrow:only-child), main:has(> .section.narrow:last-child:first-child) { min-height: calc(100vh - 30rem); }
+/* заглавие на вътрешна страница – по-голямо от подзаглавията */
+.section.narrow .page-title { font-size: clamp(2.4rem, 5vw, 3.8rem); line-height: 1.05; margin: 0 0 1rem; }
+.section.narrow h2.h3 { font-size: clamp(1.4rem, 2.2vw, 1.8rem); margin: 2.2rem 0 .6rem; }
+.section.narrow h2.h3::after { display: none; }
+/* страници за процедури – по-плътни разстояния */
+.proc-prices, .proc-faq, .proc-others { padding-top: clamp(1.5rem, 3vw, 2.5rem) !important; padding-bottom: clamp(1.5rem, 3vw, 2.5rem) !important; }
+.proc-prices > h2 { font-size: clamp(1.5rem, 2.4vw, 2rem); }
+.proc-faq .h3:first-child { margin-top: 0; }
+.proc-others { padding-bottom: clamp(3rem, 6vw, 5rem) !important; }
+/* карти с процедури – показват снимката, не надписите на поста */
+.proc-hero { padding-bottom: clamp(1.5rem, 3vw, 2.5rem) !important; }
+/* контакти: картата с работното време се запълва, упътванията са центриран ред */
+.contact-grid > .hours { display: flex; flex-direction: column; }
+.hours-cta { margin-top: auto; padding-top: 1.2rem; border-top: 1px solid var(--line); }
+.hours-cta p:first-child { margin: 0 0 .9rem; color: var(--muted); font-size: .92rem; }
+.hours-cta .hero-actions { margin: 0; }
+.map-actions { display: flex !important; flex-wrap: wrap; align-items: center; justify-content: center; gap: .7rem; margin: 1.2rem auto 0 !important; }
+.map-actions > span { color: var(--muted); font-size: .9rem; }
+#contact { padding-bottom: clamp(2.5rem, 5vw, 4rem) !important; }
+.contact-grid > .hours > .open-status { align-self: flex-start; }
+.proc-other-list { grid-template-columns: repeat(4, 1fr); margin-top: 0; }
+@media (max-width: 1000px) { .proc-other-list { grid-template-columns: repeat(2, 1fr); } }
+
+/* горе на страница за процедура/ваучер: постът се показва цял, без изрязване */
+.proc-hero-img { aspect-ratio: 1; object-fit: contain; background: #f6e3e6; border-radius: var(--radius); }
+.proc-hero-img[src$="lashes.png"] { aspect-ratio: 1680 / 736; object-fit: cover; }
+.proc-faq { padding-bottom: 1rem !important; }
+
+/* контакти – бледият фон стига до краищата на екрана, без светли ивици отстрани */
+#contact.section-tint { box-shadow: 0 0 0 100vmax var(--tint); clip-path: inset(0 -100vmax); }
