@@ -17,7 +17,8 @@ CREATE TABLE IF NOT EXISTS bookings (
   cancelledAt TEXT,
   buf         INTEGER NOT NULL DEFAULT 15,
   src         TEXT NOT NULL DEFAULT '',
-  remindedAt  TEXT
+  remindedAt  TEXT,
+  reviewAskedAt TEXT
 );
 
 CREATE INDEX IF NOT EXISTS idx_bookings_date_status ON bookings (date, status);

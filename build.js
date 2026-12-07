@@ -65,7 +65,7 @@ const D = {
       ['Бисквитки', 'Сайтът не използва бисквитки за проследяване и реклама.'],
     ],
     privacyDraft: 'ЧЕРНОВА – текстът трябва да бъде прегледан и одобрен от салона преди публикуване.',
-    cancelTitle: 'Отмяна на час',
+    cancelTitle: 'Вашият час',
     back: 'Към началото',
   },
   en: {
@@ -111,7 +111,7 @@ const D = {
       ['Cookies', 'This site does not use tracking or advertising cookies.'],
     ],
     privacyDraft: 'DRAFT – this text must be reviewed and approved by the salon before publishing.',
-    cancelTitle: 'Cancel appointment',
+    cancelTitle: 'Your appointment',
     back: 'Back to home',
   },
 };
