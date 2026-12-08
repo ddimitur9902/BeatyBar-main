@@ -51,6 +51,7 @@
   var F = { long: fmt({ weekday: 'long', day: 'numeric', month: 'long' }), dm: fmt({ day: 'numeric', month: 'long' }), month: fmt({ month: 'long', year: 'numeric' }),
     dow: fmt({ weekday: 'short' }), d: fmt({ day: 'numeric' }), mshort: fmt({ month: 'short' }) };
   function fLong(s) { return F.long.format(D(s)); }
+  function fShort(s) { var y = s.slice(0, 4) !== (st.today || '').slice(0, 4); return fmt(y ? { day: 'numeric', month: 'short', year: '2-digit' } : { day: 'numeric', month: 'short' }).format(D(s)).replace(' г.', ''); }
   function fDow(s) { return F.dow.format(D(s)).replace('.', ''); }
   function durTxt(m) { var hh = Math.floor(m / 60), mm = m % 60; return (hh ? hh + ' ч' : '') + (hh && mm ? ' ' : '') + (mm ? mm + ' мин' : ''); }
   function money(n) { return Math.round(n) + ' €'; }
@@ -71,6 +72,10 @@
   function staff(id) { return st.meta.staff.filter(function (s) { return s.id === id; })[0] || { id: id, name: id, color: '#9c8f87' }; }
   function visibleStaff() { return st.meta.staff.filter(function (s) { return st.on[s.id] !== false; }); }
   function svc(id) { return st.meta.svcById[id]; }
+  /* вид процедура: кратко име + цвят (палитрата е проверена за цветна слепота; винаги е с текст до нея) */
+  var CAT = { face: ['Лице', '#d06a3c'], lashes: ['Мигли', '#5a5fc0'], hifu: ['HIFU', '#a8901c'], body: ['Тяло', '#c0478a'], laser: ['Лазер', '#0a92b8'] };
+  function catOf(b) { var x = svc((b.serviceIds || [])[0]); return x && CAT[x.cat] ? CAT[x.cat] : null; }
+  function catTag(b) { var c = catOf(b); return c ? h('i', { class: 'cat', style: { '--k': c[1] } }, c[0]) : null; }
 
   /* ---------- API ---------- */
   function api(path, body) {
@@ -109,6 +114,7 @@
 
   function viewRange() {
     if (st.view === 'list') return [st.date, addDays(st.date, 13)];
+    if (st.view === 'month') { var f = monday(st.date.slice(0, 8) + '01'); return [f, addDays(f, 41)]; }
     var m = monday(st.date);
     return [m, addDays(m, 6)];
   }
@@ -120,8 +126,38 @@
     return getRange(r[0], r[1], opts.fresh).then(function (d) {
       st.data = d;
       st.today = d.now.date;
+      st.nowAt = Date.now();
       render();
+      renderNextBar();
     }).catch(function (e) { if (e.message !== '401') toast('Грешка при зареждане', true); });
+  }
+  /* минути от полунощ (салонно време), броени от последното зареждане */
+  function nowMin() { return st.data.now.minutes + Math.floor((Date.now() - (st.nowAt || Date.now())) / 60000); }
+  /* лента „Сега / Следваща“ – за телефона */
+  function renderNextBar() {
+    var bar = $('nextbar');
+    if (!bar || !st.data) return;
+    var today = st.data.now.date;
+    var src = st.data.hours[today] !== undefined || st.data.bookings.some(function (b) { return b.date === today; }) ? Promise.resolve(st.data) : getRange(today, today);
+    src.then(function (d) {
+      var m = nowMin();
+      var list = d.bookings.filter(function (b) { return b.date === today && b.status === 'confirmed' && st.on[b.staffId] !== false && b.end > m; })
+        .sort(function (a, b) { return a.start - b.start; });
+      bar.textContent = '';
+      var cur = list.filter(function (b) { return b.start <= m; });
+      var nxt = list.filter(function (b) { return b.start > m; })[0];
+      function item(b, label, cls) {
+        var s = staff(b.staffId);
+        return h('button', { type: 'button', class: 'nb-item ' + cls, style: { '--c': s.color }, onclick: function () { if (st.view === 'list') st.view = 'day'; go(today); openBooking(b); } },
+          h('small', null, label), h('b', null, hhmm(b.start) + ' ' + b.name), h('span', null, b.service + ' · ' + s.name));
+      }
+      cur.forEach(function (b) { bar.appendChild(item(b, 'Сега · до ' + hhmm(b.end), 'now')); });
+      if (nxt) {
+        var mins = nxt.start - m;
+        bar.appendChild(item(nxt, 'Следваща · ' + (mins < 60 ? 'след ' + mins + ' мин' : 'след ' + durTxt(Math.round(mins / 5) * 5)), mins <= 15 ? 'soon' : ''));
+      }
+      bar.hidden = !bar.children.length;
+    }).catch(function () {});
   }
   function render() {
     renderTitle();
@@ -130,7 +166,7 @@
     renderStrip();
     renderMini();
     renderStats();
-    if (st.view === 'list') renderList(); else renderGrid();
+    if (st.view === 'list') renderList(); else if (st.view === 'month') renderMonth(); else renderGrid();
   }
   function renderTitle() {
     var t = $('title');
@@ -139,6 +175,9 @@
       var m = monday(st.date), e = addDays(m, 6);
       var sameM = D(m).getUTCMonth() === D(e).getUTCMonth();
       add(t, [F.d.format(D(m)), sameM ? '' : ' ' + ['яну', 'фев', 'мар', 'апр', 'май', 'юни', 'юли', 'авг', 'сеп', 'окт', 'ное', 'дек'][D(m).getUTCMonth()], ' – ', F.dm.format(D(e))]);
+    } else if (st.view === 'month') {
+      var mt = fmt({ month: 'long', year: 'numeric' }).format(D(st.date.slice(0, 8) + '01')).replace(' г.', '');
+      add(t, [h('em', null, mt.charAt(0).toUpperCase() + mt.slice(1))]);
     } else if (st.view === 'list') {
       add(t, ['Предстоящи ', h('em', null, 'от ' + F.dm.format(D(st.date)))]);
     } else {
@@ -153,7 +192,7 @@
   function bookingsOf(date, staffId, withCancelled) {
     return st.data.bookings.filter(function (b) {
       return b.date === date && (!staffId || b.staffId === staffId) && st.on[b.staffId] !== false &&
-        (b.status === 'confirmed' || (withCancelled && st.showCancelled));
+        (b.status === 'confirmed' || b.status === 'noshow' || (withCancelled && st.showCancelled));
     });
   }
   function blocksOf(date, staffId) {
@@ -218,12 +257,12 @@
   }
 
   function renderStats() {
-    var dates = st.view === 'day' ? [st.date] : (function () { var r = viewRange(), a = []; for (var d = r[0]; d <= r[1]; d = addDays(d, 1)) a.push(d); return a; })();
+    var dates = st.view === 'day' ? [st.date] : (function () { var r = viewRange(), a = []; for (var d = r[0]; d <= r[1]; d = addDays(d, 1)) if (st.view !== 'month' || d.slice(0, 7) === st.date.slice(0, 7)) a.push(d); return a; })();
     var list = [], cap = 0, used = 0;
     dates.forEach(function (d) {
       var win = st.data.hours[d];
       visibleStaff().forEach(function (s) {
-        var bs = bookingsOf(d, s.id, false);
+        var bs = bookingsOf(d, s.id, false).filter(function (x) { return x.status === 'confirmed'; });
         list = list.concat(bs);
         if (win) {
           var free = win[1] - win[0];
@@ -233,7 +272,7 @@
         bs.forEach(function (b) { used += b.end - b.start; });
       });
     });
-    $('stats-title').textContent = st.view === 'day' ? (st.date === st.today ? 'Днес' : F.dm.format(D(st.date))) : st.view === 'week' ? 'Седмицата' : 'Следващите 14 дни';
+    $('stats-title').textContent = st.view === 'day' ? (st.date === st.today ? 'Днес' : F.dm.format(D(st.date))) : st.view === 'week' ? 'Седмицата' : st.view === 'month' ? 'Месецът' : 'Следващите 14 дни';
     var rev = list.reduce(function (a, b) { return a + (b.price || 0); }, 0);
     var box = $('stats');
     box.textContent = '';
@@ -285,7 +324,7 @@
     grid.appendChild(h('div', { class: 'gh corner' }));
     cols.forEach(function (c) {
       if (c.staffHead) {
-        var n = bookingsOf(c.date, c.staffHead.id, false).length;
+        var n = bookingsOf(c.date, c.staffHead.id, false).filter(function (x) { return x.status === 'confirmed'; }).length;
         grid.appendChild(h('div', { class: 'gh staff', style: { '--c': c.staffHead.color } }, h('span', { class: 'av' }, c.staffHead.name.charAt(0)),
           h('div', null, h('b', null, c.staffHead.name), h('small', null, !st.data.hours[c.date] ? 'почивен ден' : n ? plural(n, 'час', 'часа') : 'свободна'))));
       } else {
@@ -324,6 +363,25 @@
         });
       });
       layout(items);
+      col.dataset.date = c.date;
+      if (c.lanes.length === 1) col.dataset.staff = c.lanes[0].id;
+      // свободни места ≥ 30 мин (само когато колоната е на една служителка)
+      if (win && c.lanes.length === 1 && c.date >= now.date) {
+        var busyL = items.filter(function (it) { return it.k || it.b.status === 'confirmed'; })
+          .map(function (it) { return [it.a, it.b ? it.z + (it.b.buf || 0) : it.z]; }).sort(function (x, y) { return x[0] - y[0]; });
+        var cur = win[0];
+        if (c.date === now.date) cur = Math.max(cur, Math.ceil(now.minutes / 15) * 15);
+        busyL.concat([[win[1], win[1]]]).forEach(function (x) {
+          var end = Math.min(x[0], win[1]);
+          if (end - cur >= 30) (function (gs, ge, s) {
+            col.appendChild(h('button', { type: 'button', class: 'gap', style: { top: (gs - h0) * PX + 2 + 'px', height: (ge - gs) * PX - 4 + 'px' },
+              title: 'Нов час в ' + hhmm(gs),
+              onclick: function (e) { e.stopPropagation(); openNew({ date: c.date, time: hhmm(gs), staffId: s.id }); } },
+              h('span', null, 'свободно ' + durTxt(ge - gs))));
+          })(cur, end, c.lanes[0]);
+          cur = Math.max(cur, x[1]);
+        });
+      }
       items.forEach(function (it) {
         var left = 'calc(' + (it.col / it.n * 100) + '% + 3px)', width = 'calc(' + (100 / it.n) + '% - 6px)';
         if (it.k) {
@@ -339,12 +397,13 @@
         var top = (bk.start - h0) * PX, ht = (bk.end - bk.start) * PX;
         var narrow = it.n > 1 && st.view === 'week';
         var past = bk.date < now.date || (bk.date === now.date && bk.end <= now.minutes);
-        var cls = 'ev' + (ht < 40 || narrow && ht < 56 ? ' tiny' : ht < 64 ? ' mid' : '') + (past ? ' past' : '') + (bk.status !== 'confirmed' ? ' cancelled' : '') + (bk.note ? ' note' : '') + (st.selected === bk.id ? ' sel' : '');
+        var cls = 'ev' + (ht < 40 || narrow && ht < 56 ? ' tiny' : ht < 64 ? ' mid' : '') + (past ? ' past' : '') + (bk.status === 'noshow' ? ' noshow' : bk.status !== 'confirmed' ? ' cancelled' : '') + (bk.note ? ' note' : '') + (st.selected === bk.id ? ' sel' : '');
         if (bk.status === 'confirmed' && bk.buf) col.appendChild(h('div', { class: 'buf', style: { '--c': s.color, top: top + ht + 'px', height: bk.buf * PX + 'px', left: left, width: width } }));
         col.appendChild(h('button', { type: 'button', class: cls, 'data-id': bk.id, style: { '--c': s.color, top: top + 1 + 'px', height: Math.max(22, ht - 2) + 'px', left: left, width: width },
           title: hhmm(bk.start) + '–' + hhmm(bk.end) + ' · ' + bk.name + ' · ' + bk.service + ' · ' + s.name,
-          onclick: function (e) { e.stopPropagation(); openBooking(bk); } },
-          h('span', { class: 't' }, hhmm(bk.start) + (ht >= 40 && !narrow ? '–' + hhmm(bk.end) : '')), h('span', { class: 'n' }, bk.name), h('span', { class: 's' }, bk.service)));
+          onclick: function (e) { e.stopPropagation(); if (dragJustEnded) return; openBooking(bk); },
+          onpointerdown: function (e) { if (bk.status === 'confirmed' && !past) dragStart(e, bk, h0, PX); } },
+          h('span', { class: 't' }, hhmm(bk.start) + (ht >= 40 && !narrow ? '–' + hhmm(bk.end) : ''), narrow ? null : catTag(bk)), h('span', { class: 'n' }, bk.name), h('span', { class: 's' }, bk.service)));
       });
       // линия „сега“
       if (c.date === now.date && now.minutes >= h0 && now.minutes <= h1) col.appendChild(h('div', { class: 'nowline', style: { top: (now.minutes - h0) * PX + 'px' } }));
@@ -369,6 +428,36 @@
       board.scrollTop = Math.max(0, (target - h0) * PX);
     } else board.scrollTop = prevScroll;
   }
+  /* месец: всеки ден с брой часове, заетост и оборот */
+  function renderMonth() {
+    var board = $('board'), r = viewRange(), mon = st.date.slice(0, 7);
+    board.textContent = '';
+    var g = h('div', { class: 'month' });
+    ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'нд'].forEach(function (x) { g.appendChild(h('div', { class: 'mo-dow' }, x)); });
+    for (var d = r[0]; d <= r[1]; d = addDays(d, 1)) (function (d) {
+      var win = st.data.hours[d], bs = bookingsOf(d, null, false).filter(function (b) { return b.status === 'confirmed'; });
+      var cap = 0, used = 0, rev = 0;
+      visibleStaff().forEach(function (s) {
+        if (!win) return;
+        var free = win[1] - win[0];
+        blocksOf(d, s.id).forEach(function (k) { free -= Math.max(0, Math.min(k.end, win[1]) - Math.max(k.start, win[0])); });
+        cap += Math.max(0, free);
+      });
+      bs.forEach(function (b) { used += b.end - b.start; rev += b.price || 0; });
+      var pct = cap ? Math.min(100, Math.round(used / cap * 100)) : 0;
+      var cls = 'mo-day' + (d.slice(0, 7) !== mon ? ' out' : '') + (d === st.today ? ' today' : '') + (!win ? ' off' : '') + (d < st.today ? ' past' : '');
+      var ns = bookingsOf(d, null, false).filter(function (b) { return b.status === 'noshow'; }).length;
+      g.appendChild(h('button', { type: 'button', class: cls, title: fLong(d) + (bs.length ? ' · ' + plural(bs.length, 'час', 'часа') + ' · ' + pct + '% заетост · ' + money(rev) : ''),
+        onclick: function () { st.view = 'day'; persist(); go(d); } },
+        h('div', { class: 'mo-top' }, h('b', null, String(+d.slice(8))), !win ? h('small', null, 'почивен') : bs.length ? h('small', null, plural(bs.length, 'час', 'часа')) : null),
+        win && bs.length ? h('div', { class: 'mo-bar', 'aria-hidden': 'true' }, h('i', { style: { width: pct + '%' } })) : null,
+        win && bs.length ? h('div', { class: 'mo-foot' }, h('span', null, pct + '%'), h('span', null, money(rev))) : null,
+        h('div', { class: 'lanes' }, dotsFor(d, st.data)),
+        ns ? h('span', { class: 'mo-ns' }, 'не дойде: ' + ns) : null));
+    })(d);
+    board.appendChild(g);
+  }
+
   /* подреждане на застъпващи се елементи: it.col = колона, it.n = колони в групата */
   function layout(items) {
     items.sort(function (x, y) { return x.a - y.a || (y.z - y.a) - (x.z - x.a); });
@@ -389,6 +478,69 @@
     col.appendChild(h('div', { class: 'ghost', style: { top: (min - h0) * PX + 'px', height: 30 * PX + 'px' } }, hhmm(min)));
   }
   function clearGhost() { document.querySelectorAll('.ghost').forEach(function (g) { g.remove(); }); }
+
+  /* ---------- преместване с влачене ----------
+     мишка: влачи веднага; телефон: задръж ~0,4 с, после влачи (иначе е обикновен скрол) */
+  var dragJustEnded = false;
+  function dragStart(e, bk, h0, PX) {
+    if (e.button > 0) return;
+    var el = e.currentTarget, touch = e.pointerType === 'touch';
+    var sx = e.clientX, sy = e.clientY, lx = sx, ly = sy;
+    var grab = (sy - el.getBoundingClientRect().top) / PX; // минути от началото на часа до пръста
+    var dur = bk.end - bk.start, on = false, timer = null, ghost = null, target = null;
+    function begin() {
+      on = true;
+      el.classList.add('dragging');
+      document.body.classList.add('is-dragging');
+      if (navigator.vibrate) try { navigator.vibrate(15); } catch (x) {}
+      ghost = h('div', { class: 'drag-ghost', style: { '--c': staff(bk.staffId).color, height: dur * PX + 'px' } });
+      move(lx, ly);
+    }
+    function move(x, y) {
+      lx = x; ly = y;
+      if (!on) {
+        if (Math.abs(x - sx) + Math.abs(y - sy) > (touch ? 10 : 5)) { if (touch) end(); else begin(); }
+        return;
+      }
+      var board = $('board'), br = board.getBoundingClientRect();
+      if (y < br.top + 40) board.scrollTop -= 12; else if (y > br.bottom - 40) board.scrollTop += 12;
+      var under = document.elementFromPoint(x, y), col = under && under.closest && under.closest('.col');
+      if (!col || !col.dataset.date) return;
+      var r = col.getBoundingClientRect();
+      var min = Math.max(0, h0 + Math.round(((y - r.top) / PX - grab) / 15) * 15);
+      var sid = col.dataset.staff || bk.staffId;
+      target = { date: col.dataset.date, staffId: sid, min: min };
+      if (ghost.parentNode !== col) col.appendChild(ghost);
+      ghost.style.setProperty('--c', staff(sid).color);
+      ghost.style.top = (min - h0) * PX + 'px';
+      ghost.textContent = hhmm(min) + '–' + hhmm(min + dur) + (sid !== bk.staffId ? ' · ' + staff(sid).name : '');
+    }
+    function end() {
+      clearTimeout(timer);
+      document.removeEventListener('pointermove', pm); document.removeEventListener('pointerup', up);
+      document.removeEventListener('touchmove', tm, { passive: false }); document.removeEventListener('touchend', up); document.removeEventListener('touchcancel', up);
+      if (!on) return;
+      on = false;
+      el.classList.remove('dragging');
+      document.body.classList.remove('is-dragging');
+      dragJustEnded = true; setTimeout(function () { dragJustEnded = false; }, 350);
+      var t = target;
+      if (t && (t.date !== bk.date || t.staffId !== bk.staffId || t.min !== bk.start)) {
+        ghost.classList.add('drop');
+        openMove(bk, { date: t.date, staffId: t.staffId, time: hhmm(t.min) }, function () { if (ghost) ghost.remove(); });
+      } else if (ghost) ghost.remove();
+    }
+    function pm(ev) { if (ev.pointerType === 'mouse') move(ev.clientX, ev.clientY); }
+    function tm(ev) { var p = ev.touches[0]; if (on) ev.preventDefault(); move(p.clientX, p.clientY); }
+    function up() { end(); }
+    if (touch) {
+      timer = setTimeout(begin, 380);
+      document.addEventListener('touchmove', tm, { passive: false });
+      document.addEventListener('touchend', up); document.addEventListener('touchcancel', up);
+    } else {
+      document.addEventListener('pointermove', pm); document.addEventListener('pointerup', up);
+    }
+  }
 
   function slotMenu(x, y, date, min, s) {
     var pop = $('pop');
@@ -432,10 +584,10 @@
       items.forEach(function (x) {
         if (x.b) {
           var b = x.b, s = staff(b.staffId);
-          sec.appendChild(h('button', { type: 'button', class: 'ag-item' + (b.status !== 'confirmed' ? ' cancelled' : ''), onclick: function () { openBooking(b); } },
+          sec.appendChild(h('button', { type: 'button', class: 'ag-item' + (b.status === 'noshow' ? ' noshow' : b.status !== 'confirmed' ? ' cancelled' : ''), onclick: function () { openBooking(b); } },
             h('time', null, hhmm(b.start), h('small', null, 'до ' + hhmm(b.end))),
-            h('span', null, h('b', null, b.name), h('span', { class: 'meta' }, b.service + (b.phone ? ' · ' + b.phone : ''))),
-            h('span', { class: 'chip' + (b.status !== 'confirmed' ? ' st-cancelled' : ''), style: { '--c': s.color } }, b.status !== 'confirmed' ? 'отменен' : s.name)));
+            h('span', null, h('b', null, b.name, catTag(b)), h('span', { class: 'meta' }, b.service + (b.phone ? ' · ' + b.phone : ''))),
+            h('span', { class: 'chip' + (b.status !== 'confirmed' ? ' st-cancelled' : ''), style: { '--c': s.color } }, b.status === 'noshow' ? 'не дойде' : b.status !== 'confirmed' ? 'отменен' : s.name)));
         } else {
           var k = x.k;
           sec.appendChild(h('button', { type: 'button', class: 'ag-item block', onclick: function () { openBlockInfo(k); } },
@@ -459,6 +611,11 @@
     load();
   }
   function step(dir) {
+    if (st.view === 'month') {
+      var y = +st.date.slice(0, 4), mo = +st.date.slice(5, 7) + dir;
+      if (mo < 1) { mo = 12; y--; } if (mo > 12) { mo = 1; y++; }
+      return go(y + '-' + String(mo).padStart(2, '0') + '-01');
+    }
     var n = st.view === 'day' ? 1 : st.view === 'week' ? 7 : 14;
     go(addDays(st.date, dir * n));
   }
@@ -503,14 +660,15 @@
     st.selected = b.id;
     document.querySelectorAll('.ev').forEach(function (e) { e.classList.toggle('sel', e.dataset.id === b.id); });
     var s = staff(b.staffId);
-    var cancelled = b.status !== 'confirmed';
+    var cancelled = b.status === 'cancelled', noshow = b.status === 'noshow';
+    var nowD = st.data.now, started = b.date < nowD.date || (b.date === nowD.date && b.start <= nowMin());
     var tel = (b.phone || '').replace(/[^\d+]/g, '');
     var ticket = h('div', { class: 'ticket' },
       h('div', { class: 'tk-top' },
         h('div', { class: 'tk-when' }, hhmm(b.start), h('span', null, ' – '), hhmm(b.end)),
         h('div', { class: 'tk-date' }, fLong(b.date) + ' · ' + durTxt(b.end - b.start)),
         h('span', { class: 'chip', style: { '--c': s.color } }, s.name)),
-      cancelled ? h('div', { style: { 'padding-top': '14px' } }, h('span', { class: 'stamp' }, 'Отменен')) : null,
+      cancelled || noshow ? h('div', { style: { 'padding-top': '14px' } }, h('span', { class: 'stamp' }, noshow ? 'Не дойде' : 'Отменен')) : null,
       h('div', { class: 'tk-rows' },
         h('div', { class: 'tk-row' }, ic('user'), h('div', null, h('b', null, b.name),
           b.phone ? h('small', null, h('a', { href: 'tel:' + tel }, b.phone)) : null,
@@ -526,12 +684,131 @@
     var created = b.createdAt ? h('p', { class: 'meta-line' }, 'Записан на ' + new Date(b.createdAt).toLocaleString('bg-BG', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })) : null;
     var foot = cancelled
       ? [btn('Възстанови часа', '', function () { restore(b); })]
+      : noshow ? [btn('Всъщност дойде', 'btn-soft', function () { setNoShow(b, false); })]
+      : started ? [btn([ic('user'), 'Не дойде'], 'btn-soft', function () { setNoShow(b, true); }), btn([ic('edit'), 'Редактирай'], 'btn-soft', function () { openEdit(b); }),
+        btn('Отмени часа', 'btn-ghost', function () { openCancel(b); })]
       : [btn([ic('move'), 'Премести'], 'btn-soft', function () { openMove(b); }), btn([ic('edit'), 'Редактирай'], 'btn-soft', function () { openEdit(b); }),
         btn('Отмени часа', 'btn-ghost', function () { openCancel(b); })];
     var srcBox = h('div');
-    sheet(b.name, cancelled ? 'Отменен час' : 'Час', [ticket, srcBox, quick, created], foot);
+    var histBox = h('div');
+    sheet(b.name, cancelled ? 'Отменен час' : noshow ? 'Не дойде' : 'Час', [ticket, srcBox, quick, histBox, created], foot);
     if (b.src) sourceInfo(b, srcBox);
+    clientHistory(b, histBox);
   }
+  /* карта на клиентката: предишни и бъдещи посещения по телефон/имейл */
+  function clientHistory(b, box) {
+    if (!b.phone && !b.email) return;
+    api('client?phone=' + encodeURIComponent(b.phone || '') + '&email=' + encodeURIComponent(b.email || '')).then(function (r) {
+      var all = ((r.data && r.data.bookings) || []).filter(function (x) { return x.id !== b.id; });
+      if (st.selected !== b.id) return;
+      var today = st.today;
+      var done = all.filter(function (x) { return x.status === 'confirmed' && x.date < today; });
+      var next = all.filter(function (x) { return x.status === 'confirmed' && x.date >= today; }).reverse();
+      var canc = all.filter(function (x) { return x.status === 'cancelled'; }).length;
+      var ns = all.filter(function (x) { return x.status === 'noshow'; }).length + (b.status === 'noshow' ? 1 : 0);
+      var spent = done.reduce(function (a, x) { return a + (x.price || 0); }, 0);
+      var card = h('div', { class: 'client' },
+        h('div', { class: 'cl-head' }, h('b', null, done.length >= 3 ? 'Редовна клиентка' : done.length ? 'Идвала е и преди' : 'Първо посещение'),
+          h('span', null, done.length ? plural(done.length, 'посещение', 'посещения') + ' · ' + money(spent) : 'Няма предишни часове')),
+        ns ? h('p', { class: 'cl-warn strong' }, '⚠ Не е дошла ' + (ns === 1 ? '1 път' : ns + ' пъти') + ' – добре е да потвърдите часа предварително') : null,
+        canc ? h('p', { class: 'cl-warn' }, 'Отменени часове: ' + canc) : null);
+      function row(x, upcoming) {
+        return h('button', { type: 'button', class: 'cl-row' + (upcoming ? ' up' : '') + (x.status === 'noshow' ? ' noshow' : x.status !== 'confirmed' ? ' cancelled' : ''), onclick: function () { st.view = st.view === 'list' ? 'list' : 'day'; go(x.date); openBooking(x); } },
+          h('time', null, fShort(x.date)), h('span', null, (x.status === 'noshow' ? 'Не дойде · ' : '') + x.service), h('small', null, staff(x.staffId).name));
+      }
+      if (next.length) { card.appendChild(h('small', { class: 'cl-lbl' }, 'Предстоящи')); next.slice(0, 3).forEach(function (x) { card.appendChild(row(x, true)); }); }
+      var past = all.filter(function (x) { return x.date < today || x.status !== 'confirmed'; }).filter(function (x) { return next.indexOf(x) < 0; });
+      if (past.length) { card.appendChild(h('small', { class: 'cl-lbl' }, 'Предишни')); past.slice(0, 5).forEach(function (x) { card.appendChild(row(x)); }); }
+      var lastNote = all.filter(function (x) { return x.note; })[0];
+      if (lastNote && lastNote.note !== b.note) card.appendChild(h('p', { class: 'cl-note' }, ic('note'), h('span', null, h('b', null, fShort(lastNote.date) + ': '), lastNote.note)));
+      box.appendChild(card);
+    }).catch(function () {});
+  }
+  function setNoShow(b, on) {
+    api('noshow', { id: b.id, on: on }).then(function (r) {
+      if (!r.ok) return toast(r.data.error === 'not_started' ? 'Часът още не е започнал.' : 'Неуспешно', true);
+      closeSheet(); invalidate(); load({ fresh: true });
+      toast(on ? b.name + ' – отбелязано „не дойде“' : 'Отбелязването е махнато', false, on ? 'Върни' : null, on ? function () { setNoShow(b, false); } : null);
+    });
+  }
+  /* ---------- статистика ---------- */
+  function delta(cur, prev, unit) {
+    if (!prev) return null;
+    var d = Math.round((cur - prev) / prev * 100);
+    return h('small', { class: 'dl ' + (d > 0 ? 'up' : d < 0 ? 'down' : '') }, (d > 0 ? '▲ ' : d < 0 ? '▼ ' : '') + Math.abs(d) + '% спрямо ' + unit);
+  }
+  function bars(rows, max, fmtV) {
+    return h('div', { class: 'hbars' }, rows.map(function (r) {
+      return h('div', { class: 'hb', title: r.label + ': ' + fmtV(r) },
+        h('span', { class: 'hb-l' }, r.dot ? h('i', { style: { background: r.dot } }) : null, r.label),
+        h('span', { class: 'hb-t' }, h('i', { style: { width: (max && r.v ? Math.max(2, r.v / max * 100) : 0) + '%' } })),
+        h('span', { class: 'hb-v' }, fmtV(r)));
+    }));
+  }
+  function openStats(month) {
+    var body = h('div', { class: 'stats-sh' }, h('p', { class: 'none' }, 'Зареждане…'));
+    var mn = function (m) { var t = fmt({ month: 'long', year: 'numeric' }).format(D(m + '-01')).replace(' г.', ''); return t.charAt(0).toUpperCase() + t.slice(1); };
+    var shift = function (m, n) { var y = +m.slice(0, 4), mo = +m.slice(5) + n; if (mo < 1) { mo = 12; y--; } if (mo > 12) { mo = 1; y++; } return y + '-' + String(mo).padStart(2, '0'); };
+    var last = new Date(Date.UTC(+month.slice(0, 4), +month.slice(5), 0)).getUTCDate();
+    sheet('Статистика', mn(month), body, [
+      btn('‹ ' + mn(shift(month, -1)).split(' ')[0], 'btn-ghost', function () { openStats(shift(month, -1)); }),
+      h('a', { class: 'btn btn-soft', href: '/api/admin/export.csv?from=' + month + '-01&to=' + month + '-' + String(last).padStart(2, '0'), download: '' }, ic('note'), 'Свали CSV'),
+      btn(mn(shift(month, 1)).split(' ')[0] + ' ›', 'btn-ghost', function () { openStats(shift(month, 1)); })]);
+    api('stats?month=' + month).then(function (r) {
+      if (!r.ok) { body.textContent = 'Грешка при зареждане.'; return; }
+      var c = r.data.cur, pv = r.data.prev, prevName = mn(pv.month).split(' ')[0].toLowerCase();
+      body.textContent = '';
+      var occ = c.capacity ? Math.round(c.minutes / c.capacity * 100) : 0;
+      var tile = function (v, l, d, cls) { return h('div', { class: 'kpi' + (cls ? ' ' + cls : '') }, h('b', null, v), h('span', null, l), d); };
+      body.appendChild(h('div', { class: 'kpis' },
+        tile(money(c.revenue), 'оборот', delta(c.revenue, pv.revenue, prevName)),
+        tile(String(c.count), c.count === 1 ? 'час' : 'часа', delta(c.count, pv.count, prevName)),
+        tile(occ + '%', 'заетост', null),
+        tile(String(c.newClients), c.newClients === 1 ? 'нова клиентка' : 'нови клиентки', h('small', { class: 'dl' }, c.returning + ' върнали се')),
+        tile(String(c.noshow), 'не дойдоха', c.count + c.noshow ? h('small', { class: 'dl' }, Math.round(c.noshow / (c.count + c.noshow) * 100) + '% от часовете') : null, c.noshow ? 'warn' : ''),
+        tile(String(c.cancelled), 'отменени', h('small', { class: 'dl' }, c.online + ' онлайн · ' + c.manual + ' ръчно'))));
+      var stf = r.data.staff.map(function (s) { var x = c.byStaff[s.id] || { count: 0, revenue: 0 }; return { label: s.name, v: x.revenue, n: x.count, dot: staff(s.id).color }; });
+      var mx = Math.max.apply(null, stf.map(function (x) { return x.v; }).concat(1));
+      body.appendChild(h('h3', null, 'По служителка'));
+      body.appendChild(bars(stf, mx, function (x) { return money(x.v) + ' · ' + plural(x.n, 'час', 'часа'); }));
+      if (c.byService.length) {
+        var top = c.byService.slice(0, 8).map(function (x) { return { label: x.name, v: x.count, rev: x.revenue }; });
+        body.appendChild(h('h3', null, 'Най-търсени процедури'));
+        body.appendChild(bars(top, top[0].v, function (x) { return x.v + ' · ' + money(x.rev); }));
+      }
+      var dn = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'], order = [1, 2, 3, 4, 5, 6, 0];
+      var dow = order.map(function (i) { return { label: dn[i], v: c.byDow[i] }; });
+      body.appendChild(h('h3', null, 'По ден от седмицата'));
+      body.appendChild(bars(dow, Math.max.apply(null, dow.map(function (x) { return x.v; }).concat(1)), function (x) { return String(x.v); }));
+      if (!c.count && !c.cancelled && !c.noshow) body.appendChild(h('p', { class: 'none' }, 'Няма часове за този месец.'));
+    });
+  }
+
+  /* ---------- списък за изчакване ---------- */
+  function openWaitlist() {
+    var body = h('div', { class: 'wl' }, h('p', { class: 'none' }, 'Зареждане…'));
+    sheet('Списък за изчакване', 'Клиентки, чакащи място', body, null);
+    api('waitlist').then(function (r) {
+      var list = (r.data && r.data.waitlist) || [];
+      body.textContent = '';
+      body.appendChild(h('p', { class: 'hint' }, 'Когато в някой от тези дни се освободи час (отказ или преместване), клиентката автоматично получава имейл с линк за записване.'));
+      if (!list.length) { body.appendChild(h('div', { class: 'none' }, 'Никой не чака в момента.')); return; }
+      var last = '';
+      list.forEach(function (w) {
+        if (w.date !== last) { last = w.date; body.appendChild(h('h3', null, fLong(w.date))); }
+        var tel = (w.phone || '').replace(/[^\d+]/g, '');
+        var row = h('div', { class: 'wl-row' + (w.notifiedAt ? ' sent' : '') },
+          h('div', null, h('b', null, w.name), h('small', null, w.service + (w.staffId !== 'any' ? ' · ' + staff(w.staffId).name : '')),
+            h('small', null, h('a', { href: 'tel:' + tel }, w.phone), ' · ', h('a', { href: 'mailto:' + w.email }, w.email)),
+            w.notifiedAt ? h('small', { class: 'ok' }, '✓ Получи имейл за свободно място') : null),
+          h('div', { class: 'wl-act' },
+            btn('Нов час', 'btn-sm', function () { openNew({ date: w.date, staffId: w.staffId !== 'any' ? w.staffId : undefined, name: w.name, phone: w.phone, email: w.email, serviceIds: w.serviceIds }); }),
+            btn('Махни', 'btn-sm btn-ghost', function () { api('waitlist/delete', { id: w.id }).then(function () { row.remove(); toast('Премахната от списъка'); }); })));
+        body.appendChild(row);
+      });
+    });
+  }
+
   /* няколко онлайн часа от една и съща мрежа/устройство – бързо чистене при злоупотреба */
   function sourceInfo(b, box) {
     api('source?src=' + b.src).then(function (r) {
@@ -631,8 +908,9 @@
   }
 
   /* ---------- премести ---------- */
-  function openMove(b) {
+  function openMove(b, pre, onClose) {
     var f = { date: b.date, staffId: b.staffId, time: hhmm(b.start) };
+    if (pre) Object.assign(f, pre);
     var slotsWrap = h('div');
     var custom = h('input', { type: 'time', step: 900, value: f.time, onchange: function () { f.time = custom.value; } });
     var notify = h('input', { type: 'checkbox', checked: !!b.email, disabled: !b.email });
@@ -647,6 +925,7 @@
     slots();
     var body = h('div', { class: 'f' },
       h('div', { class: 'alert' }, h('b', null, 'Сега: ' + hhmm(b.start) + ', ' + fLong(b.date)), b.service + ' · ' + durTxt(b.end - b.start)),
+      pre ? h('div', { class: 'alert ok' }, h('b', null, 'Ново: ' + f.time + ', ' + fLong(f.date) + ' · ' + staff(f.staffId).name), 'Проверете и натиснете „Запази“.') : null,
       h('div', null, h('label', null, 'Служител'), staffPills(f.staffId, function (id) { f.staffId = id; slots(); })),
       h('div', null, h('label', null, 'Нова дата'), date),
       h('div', null, h('span', { class: 'lbl' }, 'Свободни часове'), slotsWrap),
@@ -662,7 +941,8 @@
         toast('Часът е преместен за ' + f.time + ', ' + F.dm.format(D(f.date)));
       });
     }
-    sheet('Премести час', b.name, body, [btn('Назад', 'btn-ghost', function () { openBooking(b); }), btn('Запази', '', function () { save(false); })]);
+    sheet('Премести час', b.name, body, [btn(pre ? 'Откажи' : 'Назад', 'btn-ghost', function () { if (pre) closeSheet(); else openBooking(b); }),
+      btn('Запази', '', function () { save(false); }, pre ? { autofocus: true } : null)], onClose);
   }
 
   /* ---------- редакция на данни ---------- */
@@ -689,6 +969,7 @@
     pre = pre || {};
     var vs = visibleStaff();
     var f = { ids: [], staffId: pre.staffId || (vs[0] || st.meta.staff[0]).id, date: pre.date || (st.date < st.today ? st.today : st.date), time: pre.time || '' };
+    if (pre.serviceIds) f.ids = pre.serviceIds.filter(function (id) { return svc(id); }).slice(0, 6);
     var picked = h('div', { class: 'picked' });
     var sum = h('div', { class: 'sum' });
     var list = h('div', { class: 'svc-list' });
@@ -738,6 +1019,9 @@
     var notifyRow = h('label', { class: 'check', hidden: true }, notify, h('span', null, 'Изпрати потвърждение на имейла'));
     email.addEventListener('input', function () { notifyRow.hidden = !/\S+@\S+\.\S+/.test(email.value); });
     var err = h('div');
+    if (pre.name) name.value = pre.name;
+    if (pre.phone) phone.value = pre.phone;
+    if (pre.email) { email.value = pre.email; notifyRow.hidden = false; }
     drawList(); drawPicked(); slots();
     var body = h('div', { class: 'f' },
       h('div', null, h('span', { class: 'lbl' }, 'Услуги'), h('div', { class: 'svc-pick' }, q, cats, list), picked, sum),
@@ -884,7 +1168,7 @@
             st.date = b.date; st.mc = b.date.slice(0, 7); st.scrollOnRender = true;
             load().then(function () { openBooking(b); });
           } }, h('b', null, b.name), h('time', null, F.dm.format(D(b.date)) + ' · ' + hhmm(b.start)),
-            h('small', null, (b.status !== 'confirmed' ? 'ОТМЕНЕН · ' : '') + b.service + (b.phone ? ' · ' + b.phone : ''))));
+            h('small', null, (b.status === 'noshow' ? 'НЕ ДОЙДЕ · ' : b.status !== 'confirmed' ? 'ОТМЕНЕН · ' : '') + b.service + (b.phone ? ' · ' + b.phone : ''))));
         });
         box.hidden = false;
       });
@@ -916,18 +1200,6 @@
     pop.style.top = (r.top - pop.offsetHeight - 10) + 'px';
     setTimeout(function () { document.addEventListener('click', outsidePop, true); }, 0);
   }
-  // плъзгане наляво/надясно сменя деня
-  (function () {
-    var x0 = null, y0 = 0;
-    $('board').addEventListener('touchstart', function (e) { if (st.view !== 'day') return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
-    $('board').addEventListener('touchend', function (e) {
-      if (x0 == null) return;
-      var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
-      x0 = null;
-      if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) step(dx < 0 ? 1 : -1);
-    }, { passive: true });
-  })();
-
   /* ---------- известия: докато панелът е отворен ---------- */
   var nt = { since: '', unread: 0, baseTitle: '' };
   function chime() {
@@ -972,6 +1244,7 @@
     });
   }
   setInterval(function () { if (st.meta) pollNotices(); }, 30000);
+  setInterval(function () { if (!document.hidden && st.data) renderNextBar(); }, 30000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { nt.unread = 0; badge(); if (st.meta) pollNotices(); } });
   if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', function (e) {
     if (e.data && e.data.type === 'open') {
@@ -1076,6 +1349,27 @@
   $('btn-cal').addEventListener('click', function () { closeSide(); openCal(); });
   $('btn-push').addEventListener('click', function () { closeSide(); openPush(); });
   $('fab').addEventListener('click', fabMenu);
+  (function () {
+    var sx = 0, sy = 0, t0 = 0, ok = false;
+    var board = $('board');
+    board.addEventListener('touchstart', function (e) {
+      ok = e.touches.length === 1 && !document.body.classList.contains('is-dragging');
+      if (!ok) return;
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; t0 = Date.now();
+    }, { passive: true });
+    board.addEventListener('touchend', function (e) {
+      if (!ok || document.body.classList.contains('is-dragging') || st.view === 'list') return;
+      var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      // само бърз, ясно хоризонтален жест; при широка мрежа (скрол встрани) – не
+      if (Date.now() - t0 > 600 || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 2) return;
+      if (board.scrollWidth > board.clientWidth + 4 && st.view !== 'month') return;
+      board.classList.remove('swipe-l', 'swipe-r'); void board.offsetWidth;
+      board.classList.add(dx < 0 ? 'swipe-l' : 'swipe-r');
+      step(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  })();
+  $('btn-stats').addEventListener('click', function () { closeSide(); openStats(st.date.slice(0, 7)); });
+  $('btn-wait').addEventListener('click', function () { closeSide(); openWaitlist(); });
   $('open-side').addEventListener('click', openSide);
   $('close-side').addEventListener('click', closeSide);
   $('sh-close').addEventListener('click', closeSheet);

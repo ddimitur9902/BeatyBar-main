@@ -385,7 +385,52 @@
     var locked = !state.serviceIds.length;
     return h('div', { class: 'step' + (locked ? ' locked' : state.time ? ' done' : '') }, stepTitle(3, TXT.s3),
       locked ? h('p', { class: 'hint', text: TXT.pickService }) :
-        h('div', { class: 'cal-wrap' }, calendar(), h('div', { 'aria-live': 'polite' }, slotsPanel())));
+        h('div', null, h('div', { class: 'cal-wrap' }, calendar(), h('div', { 'aria-live': 'polite' }, slotsPanel())), waitBox()));
+  }
+
+  /* списък за изчакване: няма удобен ден → оставете данни, ще ви пишем при освободено място */
+  var WLT = LANG === 'en'
+    ? { link: 'No suitable day? Join the waiting list', title: 'Waiting list', text: 'Pick the day you would like. If a spot opens up for your treatment, we will email you right away.', day: 'Day', send: 'Notify me', sending: 'Sending…', ok: 'Done! We will email you if a spot opens up on ', close: 'Close' }
+    : { link: 'Няма удобен ден? Запишете се в списъка за изчакване', title: 'Списък за изчакване', text: 'Изберете желания ден. Ако се освободи място за вашата процедура, веднага ще ви пишем по имейл.', day: 'Ден', send: 'Уведомете ме', sending: 'Изпращане…', ok: 'Готово! Ще ви пишем, ако се освободи място на ', close: 'Затвори' };
+  var wl = { open: false, date: '', name: '', phone: '', email: '', consent: false, busy: false, done: '', error: '' };
+  function waitBox() {
+    if (!wl.open) return h('button', { type: 'button', class: 'wl-link', onclick: function () {
+      wl.open = true; wl.done = ''; wl.error = '';
+      wl.date = wl.date || state.date || '';
+      try { var c = JSON.parse(localStorage.getItem('bb_client') || 'null'); if (c) { wl.name = wl.name || c.name || ''; wl.phone = wl.phone || c.phone || ''; wl.email = wl.email || c.email || ''; } } catch (x) {}
+      render();
+    } }, WLT.link);
+    if (wl.done) return h('div', { class: 'wl-box done' }, h('p', null, (WLT.ok + fmtDate(wl.done) + '.').replace(/\.\.$/, '.')), h('button', { type: 'button', class: 'wl-link', onclick: function () { wl.open = false; wl.done = ''; render(); } }, WLT.close));
+    function inp(key, label, type, attrs) {
+      return h('label', { class: 'wl-f' }, h('span', { text: label }), h('input', Object.assign({ type: type, value: wl[key], oninput: function (e) { wl[key] = e.target.value; } }, attrs || {})));
+    }
+    var hp = h('input', { type: 'text', name: 'website', tabindex: '-1', autocomplete: 'off', class: 'hp', 'aria-hidden': 'true' });
+    return h('form', { class: 'wl-box', novalidate: true, onsubmit: function (e) {
+        e.preventDefault();
+        if (wl.busy) return;
+        wl.busy = true; wl.error = ''; render();
+        fetch('/api/waitlist', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+          serviceIds: state.serviceIds, staffId: state.staff, date: wl.date, name: wl.name, phone: wl.phone, email: wl.email, consent: wl.consent, lang: LANG, website: hp.value }) })
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
+          .then(function (r) {
+            wl.busy = false;
+            if (r.ok) { wl.done = wl.date; try { localStorage.setItem('bb_client', JSON.stringify({ name: wl.name, phone: wl.phone, email: wl.email })); } catch (x) {} }
+            else wl.error = r.body && r.body.error === 'bad_request' ? TXT.pickDate : (TXT['e_' + (r.body && r.body.error)] || TXT.e_generic);
+            render();
+          }).catch(function () { wl.busy = false; wl.error = TXT.e_generic; render(); });
+      } },
+      h('div', { class: 'wl-head' }, h('strong', { text: WLT.title }), h('button', { type: 'button', class: 'wl-x', 'aria-label': WLT.close, onclick: function () { wl.open = false; render(); } }, '×')),
+      h('p', { class: 'hint', text: WLT.text }),
+      h('div', { class: 'wl-grid' },
+        inp('date', WLT.day, 'date', { min: todayStr(), required: true }),
+        inp('name', TXT.name, 'text', { autocomplete: 'name', required: true }),
+        inp('phone', TXT.phone, 'tel', { autocomplete: 'tel', required: true }),
+        inp('email', TXT.email, 'email', { autocomplete: 'email', required: true })),
+      hp,
+      h('label', { class: 'wl-consent' }, h('input', { type: 'checkbox', checked: wl.consent, onchange: function (e) { wl.consent = e.target.checked; } }),
+        h('span', null, TXT.consent, h('a', { href: PREFIX + '/privacy.html', target: '_blank', rel: 'noopener', text: TXT.privacy }))),
+      wl.error ? h('p', { class: 'wl-err', role: 'alert', text: wl.error }) : null,
+      h('button', { type: 'submit', class: 'btn', disabled: wl.busy }, wl.busy ? WLT.sending : WLT.send));
   }
 
   function phoneOk(v) { var d = String(v).replace(/[\s\-().]/g, ''); return /^(\+359|00359|0)8[7-9]\d{7}$/.test(d) || /^(\+359|0)[2-9]\d{6,8}$/.test(d) || /^\+\d{8,15}$/.test(d); }

@@ -52,6 +52,8 @@
       <label class="toggle-row" style="margin-top:12px"><input type="checkbox" id="show-cancelled"> Покажи и отменените</label>
     </section>
     <div class="side-links">
+      <button class="side-link" id="btn-stats" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Статистика и отчет</button>
+      <button class="side-link" id="btn-wait" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Списък за изчакване</button>
       <button class="side-link" id="btn-push" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>Известия на телефона</button>
       <button class="side-link" id="btn-cal" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/><path d="m10 15 1.5 1.5L15 13"/></svg>Календар в телефона</button>
       <a class="side-link" href="/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4"/></svg>Към сайта</a>
@@ -59,6 +61,7 @@
   </aside>
 
   <main class="main" id="main">
+    <div class="nextbar mob-only" id="nextbar" hidden aria-live="polite"></div>
     <div class="strip mob-only" id="strip" aria-label="Дни"></div>
     <div class="bar">
       <span class="nav-btns" style="display:flex;gap:6px">
@@ -71,6 +74,7 @@
       <div class="seg" role="group" aria-label="Изглед">
         <button type="button" data-view="day">Ден</button>
         <button type="button" data-view="week" class="desk-view">Седмица</button>
+        <button type="button" data-view="month">Месец</button>
         <button type="button" data-view="list">Списък</button>
       </div>
     </div>
