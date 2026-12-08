@@ -673,3 +673,24 @@ main:has(> .section.narrow:only-child), main:has(> .section.narrow:last-child:fi
 .move-slots { margin: .4rem 0 1rem; }
 .move-slots .slot[aria-pressed="true"] { background: var(--rose); border-color: var(--rose); color: #fff; }
 .move-note .btn { margin-top: .4rem; }
+
+/* списък за изчакване */
+.wl-link { display: inline-block; margin-top: 14px; background: none; border: 0; padding: 4px 0; font: inherit; font-size: .9rem; color: var(--rose); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.wl-link:hover { color: var(--rose-hover, #8a4a40); }
+.wl-box { margin-top: 16px; border: 1px solid rgba(36, 22, 25, .14); border-radius: 18px; padding: 18px; background: #fff; display: grid; gap: 12px; }
+.wl-box.done { background: #f3f8f1; border-color: #cfe1c9; }
+.wl-box.done p { margin: 0; color: #2f5530; }
+.wl-head { display: flex; justify-content: space-between; align-items: center; }
+.wl-head strong { font-size: 1.05rem; }
+.wl-x { border: 0; background: none; font-size: 1.5rem; line-height: 1; cursor: pointer; color: inherit; opacity: .6; }
+.wl-box .hint { margin: 0; }
+.wl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; }
+.wl-f { display: grid; gap: 4px; font-size: .85rem; }
+.wl-f input { width: 100%; }
+.wl-consent { display: flex; gap: 10px; align-items: flex-start; font-size: .82rem; }
+.wl-consent input { margin-top: 3px; flex: none; }
+.wl-err { margin: 0; color: #a3473b; font-size: .88rem; }
+.wl-box .btn { justify-self: start; }
+.wl-box .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+@media (max-width: 600px) { .wl-grid { grid-template-columns: 1fr; } }
+.wl-f input { min-height: 48px; border: 1px solid rgba(36, 22, 25, .14); border-radius: 12px; background: #faf5ef; padding: 0 14px; font: inherit; color: inherit; box-sizing: border-box; }

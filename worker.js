@@ -301,6 +301,92 @@ function announce(env, b, kind) {
   return Promise.all([ownerMail(env, b, kind), notice(env, b, kind).catch((e) => console.error('[notice]', e.message))]);
 }
 
+/* ---------- списък за изчакване ----------
+ * Когато в даден ден се освободи място (отказ, преместване), всички чакащи за този ден,
+ * за чиито процедури вече има свободен час, получават имейл. Всяка – само веднъж. */
+const WL_TXT = {
+  bg: { subj: 'Освободи се час в Beauty Bar', hi: 'Здравейте', body: 'Освободи се място на', tail: 'Часовете се дават на първата, която се запише – побързайте!', btn: 'Запишете се', svc: 'Процедура' },
+  en: { subj: 'A spot opened up at Beauty Bar', hi: 'Hello', body: 'A spot just opened up on', tail: 'The first person to book gets it – be quick!', btn: 'Book now', svc: 'Treatment' },
+};
+async function waitlistFreed(env, date) {
+  try {
+    if (!date || date < nowLocal().date) return;
+    const { results } = await env.DB.prepare('SELECT * FROM waitlist WHERE date = ?1 AND notifiedAt IS NULL ORDER BY createdAt').bind(date).all();
+    if (!results || !results.length) return;
+    const all = await busyBetween(env, date, date);
+    const site = (env.SITE_URL || '').replace(/\/$/, '');
+    for (const w of results) {
+      const sv = parseServices(JSON.parse(w.serviceIds || '[]'));
+      if (!sv || !slotsFor(all, sv, date, w.staffId).length) continue;
+      const lang = w.lang === 'en' ? 'en' : 'bg';
+      const t = WL_TXT[lang];
+      const when = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'bg-BG', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(date + 'T00:00:00Z'));
+      const link = `${site}${lang === 'en' ? '/en' : ''}/?s=${encodeURIComponent(sv.ids[0])}#book`;
+      const html = `<div style="font-family:Arial,sans-serif;max-width:520px;color:#3d322c">
+        <h2 style="font-family:Georgia,serif;font-weight:normal">Beauty Bar Varna</h2>
+        <p>${t.hi}, ${esc(w.name)}! ${t.body} <b>${esc(when)}</b>.</p>
+        <p>${t.svc}: ${esc(sv.list.map((x) => x.name[lang]).join(' + '))}</p>
+        <p style="margin:20px 0"><a href="${link}" style="display:inline-block;background:#a35a4e;color:#fff;text-decoration:none;padding:10px 20px;border-radius:999px;font-weight:bold">${t.btn}</a></p>
+        <p style="color:#6e5d54;font-size:13px">${t.tail}</p></div>`;
+      await env.DB.prepare('UPDATE waitlist SET notifiedAt = ?1 WHERE id = ?2').bind(new Date().toISOString(), w.id).run();
+      await sendMail(env, w.email, t.subj, html);
+    }
+  } catch (e) { console.error('[waitlist]', e.message); }
+}
+
+/* ---------- статистика за месец (админ) ---------- */
+function phoneKey(b) {
+  const d = String(b.phone || '').replace(/\D/g, '').slice(-9);
+  return d.length >= 6 ? 'p' + d : b.email ? 'e' + String(b.email).trim().toLowerCase() : '';
+}
+async function monthStats(env, month) {
+  const from = `${month}-01`, to = `${month}-31`;
+  const [{ results }, { results: before }] = await Promise.all([
+    env.DB.prepare('SELECT * FROM bookings WHERE date >= ?1 AND date <= ?2').bind(from, to).all(),
+    env.DB.prepare("SELECT phone, email FROM bookings WHERE date < ?1 AND status IN ('confirmed', 'noshow')").bind(from).all(),
+  ]);
+  const seen = new Set((before || []).map(phoneKey).filter(Boolean));
+  const rows = results || [];
+  const out = { month, count: 0, revenue: 0, minutes: 0, noshow: 0, cancelled: 0, online: 0, manual: 0, newClients: 0, returning: 0,
+    capacity: 0, byService: {}, byStaff: {}, byDow: [0, 0, 0, 0, 0, 0, 0], byDay: {} };
+  for (const st of config.staff) out.byStaff[st.id] = { count: 0, revenue: 0, minutes: 0 };
+  for (let d = 1; d <= 31; d++) {
+    const date = `${month}-${String(d).padStart(2, '0')}`;
+    if (!validDate(date)) break;
+    out.byDay[date] = 0;
+    const w = dayWindow(date);
+    if (w) out.capacity += (w[1] - w[0]) * config.staff.length;
+  }
+  const clients = new Map();
+  for (const b of rows) {
+    if (b.status === 'cancelled') { out.cancelled++; continue; }
+    if (b.status === 'noshow') { out.noshow++; continue; }
+    const pk = parseServices(rowToBooking(b).serviceIds);
+    const price = pk ? pk.price : 0, mins = b.end - b.start;
+    out.count++; out.revenue += price; out.minutes += mins;
+    if (b.src) out.online++; else out.manual++;
+    const s = out.byStaff[b.staffId] || (out.byStaff[b.staffId] = { count: 0, revenue: 0, minutes: 0 });
+    s.count++; s.revenue += price; s.minutes += mins;
+    if (pk) for (const x of pk.list) {
+      const e = out.byService[x.id] || (out.byService[x.id] = { name: x.name.bg, count: 0, revenue: 0 });
+      e.count++; e.revenue += x.price || 0;
+    }
+    out.byDow[weekday(b.date)]++;
+    out.byDay[b.date] = (out.byDay[b.date] || 0) + 1;
+    const k = phoneKey(b);
+    if (k && !clients.has(k)) clients.set(k, seen.has(k));
+  }
+  for (const v of clients.values()) if (v) out.returning++; else out.newClients++;
+  out.byService = Object.entries(out.byService).map(([id, v]) => ({ id, ...v })).sort((a, b) => b.count - a.count || b.revenue - a.revenue);
+  return out;
+}
+function csvCell(v) {
+  const t = String(v == null ? '' : v);
+  // защита от формули в Excel; телефон като „+359 888…“ остава както е
+  const risky = /^[=@]/.test(t) || /^[+-](?![\d\s()]+$)/.test(t);
+  return /[",;\n\r]/.test(t) || risky ? '"' + (risky ? "'" : '') + t.replace(/"/g, '""') + '"' : t;
+}
+
 /* ---------- помощни за HTTP ---------- */
 function secHeaders(env) {
   const h = {
@@ -703,6 +789,35 @@ async function api(req, env, ctx, url) {
     return json(env, 201, { ok: true, booking: { ...publicBooking(booking, booking.lang), token: booking.token } });
   }
 
+  /* списък за изчакване – публично записване */
+  if (m === 'POST' && p === '/api/waitlist') {
+    if (rateLimited('wait:' + clientIp(req), 6, 3600000)) return json(env, 429, { error: 'too_many' });
+    let body;
+    try { body = await readBody(req); } catch (e) { return json(env, 400, { error: 'bad_request' }); }
+    if (body.website) return json(env, 200, { ok: true });
+    const sv = parseServices(body.serviceIds);
+    const staffChoice = String(body.staffId || 'any');
+    const date = String(body.date || '');
+    const name = String(body.name || '').trim();
+    const phone = String(body.phone || '').trim();
+    const email = String(body.email || '').trim();
+    const today = nowLocal().date;
+    if (!sv || !validDate(date) || date < today || date > addDays(today, 120)) return json(env, 400, { error: 'bad_request' });
+    if (staffChoice !== 'any' && !staffById.has(staffChoice)) return json(env, 400, { error: 'bad_request' });
+    if (name.length < 2 || name.length > 80) return json(env, 400, { error: 'invalid_name' });
+    if (!/^[+\d][\d\s()\-]{6,20}$/.test(phone)) return json(env, 400, { error: 'invalid_phone' });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 120) return json(env, 400, { error: 'invalid_email' });
+    if (body.consent !== true) return json(env, 400, { error: 'consent_required' });
+    const dup = await env.DB.prepare('SELECT 1 FROM waitlist WHERE date = ?1 AND lower(email) = lower(?2) AND notifiedAt IS NULL').bind(date, email).first();
+    if (!dup) {
+      const n = await env.DB.prepare('SELECT COUNT(*) AS n FROM waitlist WHERE lower(email) = lower(?1) AND date >= ?2').bind(email, today).first();
+      if (n && n.n >= 5) return json(env, 429, { error: 'too_many' });
+      await env.DB.prepare('INSERT INTO waitlist (id, date, serviceIds, staffId, name, phone, email, lang, createdAt) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)')
+        .bind(randHex(6), date, JSON.stringify(sv.ids), staffChoice, name, phone, email, body.lang === 'en' ? 'en' : 'bg', new Date().toISOString()).run();
+    }
+    return json(env, 201, { ok: true });
+  }
+
   if (p === '/api/cancel') {
     if (m === 'GET') {
       const b = await findBy(env, 'token', q.get('token') || '');
@@ -720,7 +835,7 @@ async function api(req, env, ctx, url) {
         if (left <= 0) return json(env, 409, { error: 'too_late' }); // часът вече е започнал/минал
         await env.DB.prepare("UPDATE bookings SET status = 'cancelled', cancelledAt = ?1 WHERE id = ?2")
           .bind(new Date().toISOString(), b.id).run();
-        ctx.waitUntil(announce(env, b, left < (config.lateCancelHours || 24) * 60 ? 'late' : 'cancel'));
+        ctx.waitUntil(Promise.all([announce(env, b, left < (config.lateCancelHours || 24) * 60 ? 'late' : 'cancel'), waitlistFreed(env, b.date)]));
       }
       return json(env, 200, { ok: true });
     }
@@ -777,6 +892,7 @@ async function api(req, env, ctx, url) {
       ctx.waitUntil(Promise.all([
         nb.email ? notifyClient(env, nb, 'self-move') : null,
         announce(env, nb, 'move'),
+        b.date !== date || b.start !== start ? waitlistFreed(env, b.date) : null,
       ]));
       return json(env, 200, { ok: true, booking: publicBooking(nb, b.lang) });
     }
@@ -851,6 +967,53 @@ async function api(req, env, ctx, url) {
       return json(env, 200, { bookings: found.map(rowToBooking).map(adminBooking) });
     }
 
+    /* история на клиентка – по телефон (последните 9 цифри) или имейл */
+    if (m === 'GET' && p === '/api/admin/client') {
+      const ph = String(q.get('phone') || '').replace(/\D/g, '').slice(-9);
+      const em = String(q.get('email') || '').trim().toLowerCase();
+      if (ph.length < 6 && !em) return json(env, 200, { bookings: [] });
+      const { results } = await env.DB.prepare('SELECT * FROM bookings ORDER BY date DESC, start DESC LIMIT 5000').all();
+      const found = (results || []).filter((b) =>
+        (ph.length >= 6 && String(b.phone).replace(/\D/g, '').endsWith(ph)) || (em && String(b.email).trim().toLowerCase() === em)).slice(0, 60);
+      return json(env, 200, { bookings: found.map(rowToBooking).map(adminBooking) });
+    }
+
+    if (m === 'GET' && p === '/api/admin/stats') {
+      const month = String(q.get('month') || '');
+      if (!/^\d{4}-\d{2}$/.test(month)) return json(env, 400, { error: 'bad_request' });
+      const [y, mo] = month.split('-').map(Number);
+      const prev = mo === 1 ? `${y - 1}-12` : `${y}-${String(mo - 1).padStart(2, '0')}`;
+      const [cur, last] = await Promise.all([monthStats(env, month), monthStats(env, prev)]);
+      return json(env, 200, { cur, prev: { month: prev, count: last.count, revenue: last.revenue, noshow: last.noshow, newClients: last.newClients }, staff: config.staff.map((s) => ({ id: s.id, name: s.name.bg })) });
+    }
+
+    if (m === 'GET' && p === '/api/admin/export.csv') {
+      const from = q.get('from') || '', to = q.get('to') || '';
+      if (!validDate(from) || !validDate(to) || to < from || to > addDays(from, 400)) return json(env, 400, { error: 'bad_request' });
+      const { results } = await env.DB.prepare('SELECT * FROM bookings WHERE date >= ?1 AND date <= ?2 ORDER BY date, start').bind(from, to).all();
+      const ST = { confirmed: 'потвърден', cancelled: 'отменен', noshow: 'не дойде' };
+      const lines = [['Дата', 'Начало', 'Край', 'Служител', 'Процедури', 'Цена (€)', 'Клиентка', 'Телефон', 'Имейл', 'Статус', 'Източник', 'Бележка', 'Записан на']];
+      for (const r of results || []) {
+        const b = rowToBooking(r), l = bookingLines(b, 'bg'), pk = parseServices(b.serviceIds);
+        lines.push([b.date, toHHMM(b.start), toHHMM(b.end), l.st, l.sv, pk ? pk.price : '', b.name, b.phone, b.email, ST[b.status] || b.status, r.src ? 'онлайн' : 'ръчно', b.note, b.createdAt]);
+      }
+      const body = '\ufeff' + lines.map((r) => r.map(csvCell).join(';')).join('\r\n');
+      return new Response(body, { headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="beautybar-${from}_${to}.csv"`, 'Cache-Control': 'no-store', ...secHeaders(env) } });
+    }
+
+    if (m === 'GET' && p === '/api/admin/waitlist') {
+      const { results } = await env.DB.prepare('SELECT * FROM waitlist WHERE date >= ?1 ORDER BY date, createdAt LIMIT 300').bind(nowLocal().date).all();
+      return json(env, 200, { waitlist: (results || []).map((w) => {
+        const pk = parseServices(JSON.parse(w.serviceIds || '[]'));
+        return { id: w.id, date: w.date, staffId: w.staffId, name: w.name, phone: w.phone, email: w.email, createdAt: w.createdAt, notifiedAt: w.notifiedAt,
+          serviceIds: pk ? pk.ids : [], service: pk ? pk.list.map((x) => x.name.bg).join(' + ') : '' };
+      }) });
+    }
+    if (m === 'POST' && p === '/api/admin/waitlist/delete') {
+      await env.DB.prepare('DELETE FROM waitlist WHERE id = ?1').bind(String(body.id || '')).run();
+      return json(env, 200, { ok: true });
+    }
+
     /* ръчно записване (телефон, на място) */
     if (m === 'POST' && p === '/api/admin/bookings') {
       const sv = parseServices(body.serviceIds);
@@ -888,6 +1051,7 @@ async function api(req, env, ctx, url) {
       if (b.status === 'confirmed') {
         await env.DB.prepare("UPDATE bookings SET status = 'cancelled', cancelledAt = ?1 WHERE id = ?2").bind(new Date().toISOString(), b.id).run();
         if (body.notify && b.email) ctx.waitUntil(notifyClient(env, b, 'cancel', String(body.message || '').slice(0, 500)));
+        ctx.waitUntil(waitlistFreed(env, b.date));
       }
       return json(env, 200, { ok: true });
     }
@@ -898,6 +1062,21 @@ async function api(req, env, ctx, url) {
       const chk = await checkSpot(env, b.date, b.staffId, b.start, b.end - b.start, b.buf, b.id);
       if (chk === 'busy') return json(env, 409, { error: 'busy' });
       await env.DB.prepare("UPDATE bookings SET status = 'confirmed', cancelledAt = NULL WHERE id = ?1").bind(b.id).run();
+      return json(env, 200, { ok: true });
+    }
+
+    /* „Не дойде“ – само за започнали часове; on:false го връща като нормален */
+    if (m === 'POST' && p === '/api/admin/noshow') {
+      const b = await findBy(env, 'id', String(body.id || ''));
+      if (!b) return json(env, 404, { error: 'not_found' });
+      const nl = nowLocal();
+      if (body.on !== false) {
+        if (b.status !== 'confirmed') return json(env, 409, { error: 'bad_status' });
+        if (b.date > nl.date || (b.date === nl.date && b.start > nl.minutes)) return json(env, 409, { error: 'not_started' });
+        await env.DB.prepare("UPDATE bookings SET status = 'noshow' WHERE id = ?1").bind(b.id).run();
+      } else if (b.status === 'noshow') {
+        await env.DB.prepare("UPDATE bookings SET status = 'confirmed' WHERE id = ?1").bind(b.id).run();
+      }
       return json(env, 200, { ok: true });
     }
 
@@ -928,6 +1107,7 @@ async function api(req, env, ctx, url) {
         .bind(fields.date, fields.staffId, fields.start, fields.end, fields.name, fields.phone, fields.email, fields.note, b.id).run();
       const nb = { ...b, ...fields };
       if (moved && body.notify && nb.email && nb.status === 'confirmed') ctx.waitUntil(notifyClient(env, nb, 'move', String(body.message || '').slice(0, 500)));
+      if (moved && nb.status === 'confirmed') ctx.waitUntil(waitlistFreed(env, b.date));
       return json(env, 200, { ok: true, booking: adminBooking(nb) });
     }
 
@@ -1027,6 +1207,7 @@ async function cleanup(env) {
   const cutoff = d.toISOString().slice(0, 10);
   const r = await env.DB.prepare("UPDATE bookings SET name = '—', phone = '', email = '', note = '', src = '' WHERE date < ?1 AND name != '—'").bind(cutoff).run();
   await env.DB.prepare('DELETE FROM blocks WHERE date < ?1').bind(cutoff).run();
+  await env.DB.prepare('DELETE FROM waitlist WHERE date < ?1').bind(nowLocal().date).run().catch(() => {});
   await env.DB.prepare('DELETE FROM notices WHERE createdAt < ?1').bind(new Date(Date.now() - 30 * 86400000).toISOString()).run();
   console.log('[cleanup] анонимизирани записвания преди', cutoff, (r.meta && r.meta.changes) || 0);
 }
