@@ -183,6 +183,25 @@
     document.getElementById('book').scrollIntoView({ behavior: 'smooth' });
   }
   var autoScroll = false;
+  /* плъзга екрана, така че стъпка n да се вижда между хедъра и долната лента */
+  function reveal(n, part) { reveal.last = { n: n, part: part, until: Date.now() + 1500 }; setTimeout(fitStep, 80); }
+  /* извиква се и след всеки render() малко след избора – стъпката може да порасне, когато дойдат данните */
+  function fitStep() {
+    var L = reveal.last; if (!L || Date.now() > L.until) return;
+    var n = L.n, part = L.part;
+    (function () {
+      var st = root.querySelectorAll('.step')[n - 1]; if (!st) return;
+      var el = (part && st.querySelector(part)) || st;
+      var hd = document.querySelector('.site-header'), top = (hd ? hd.getBoundingClientRect().bottom : 0) + 12;
+      var bot = window.innerHeight - 12;
+      document.querySelectorAll('.sel-bar, .sticky-cta').forEach(function (b) { if (!b.offsetHeight || getComputedStyle(b).display === 'none' || b.classList.contains('is-hidden') || (b.classList.contains('sticky-cta') && document.body.classList.contains('has-sel'))) return; bot = Math.min(bot, window.innerHeight - b.offsetHeight - 24); }); /* крайно положение: лентата може още да се плъзга навътре */
+      var r = el.getBoundingClientRect(), y;
+      if (r.top >= top && r.bottom <= bot) return;
+      y = (r.height > bot - top || r.top < top) ? r.top - top : r.bottom - bot;
+      autoScroll = true; clearTimeout(reveal.t); reveal.t = setTimeout(function () { autoScroll = false; }, 1200); /* да не го прекъсне следващият render() */
+      window.scrollBy({ top: y, behavior: 'smooth' });
+    })();
+  }
   function svcKey() { return state.serviceIds.join(','); }
   function totals() {
     var dur = 0, price = 0;
@@ -210,13 +229,14 @@
         render();
       }).catch(function () { state.days = {}; state.searching = false; render(); });
   }
+  var revealSlots = false;
   function loadSlots() {
     state.slots = null; render();
     var key = svcKey() + '|' + state.staff + '|' + state.date;
     getJson('/api/availability?services=' + encodeURIComponent(svcKey()) + '&date=' + state.date + '&staff=' + state.staff)
       .then(function (r) {
         if (key !== svcKey() + '|' + state.staff + '|' + state.date) return;
-        state.slots = r.slots || []; render();
+        state.slots = r.slots || []; render(); if (revealSlots) { revealSlots = false; reveal(3, '.slots-fresh'); }
       }).catch(function () { state.slots = []; render(); });
   }
 
@@ -243,7 +263,7 @@
       items.forEach(function (x) {
         var on = state.serviceIds.indexOf(x.id) !== -1;
         list.appendChild(h('button', { type: 'button', role: 'listitem', class: 'pk-item' + (on ? ' on' : ''), 'aria-pressed': String(on),
-          onclick: function () { pk.open = false; toggleService(x.id); } },
+          onclick: function () { pk.open = false; toggleService(x.id); reveal(2); } },
           h('span', { class: 'pk-i-name', text: x.name[LANG] }),
           h('span', { class: 'pk-i-meta', text: x.dur + ' ' + TXT.min }),
           h('span', { class: 'pk-i-price', text: money(x.price) }),
@@ -286,7 +306,7 @@
       var on = state.staff === p.id;
       list.appendChild(h('button', {
         class: 'person', type: 'button', 'aria-pressed': String(on),
-        onclick: function () { state.staff = p.id; state.date = ''; state.time = ''; state.slots = null; loadDays(); render(); },
+        onclick: function () { state.staff = p.id; state.date = ''; state.time = ''; state.slots = null; loadDays(); render(); reveal(3); },
       }, avatar(p), h('span', { class: 'person-name', text: p.id === 'any' ? TXT.anyName : staffName(p.id) }), on ? h('span', { class: 'person-check', 'aria-hidden': 'true', text: '✓' }) : null));
     });
     return h('div', { class: 'step' + (state.serviceIds.length ? (state.date ? ' done' : '') : ' locked') }, stepTitle(2, TXT.s2), list,
@@ -316,7 +336,7 @@
           'aria-pressed': String(state.date === ds),
           'aria-label': fmtDate(ds) + (n ? ' – ' + n + ' ' + TXT.slotsN : off ? ' – ' + TXT.lgOff : ''),
           title: off ? TXT.lgOff : (n ? n + ' ' + TXT.slotsN : ''),
-          onclick: function () { state.date = ds; state.time = ''; state.showAll = false; loadSlots(); },
+          onclick: function () { state.date = ds; state.time = ''; state.showAll = false; revealSlots = true; loadSlots(); },
         }, h('span', { class: 'cd-n', text: String(day) }), n ? h('i', { class: 'cd-dot', 'aria-hidden': 'true' }) : null));
       })(d);
     }
@@ -365,7 +385,7 @@
       if (!items.length) return;
       var box = h('div', { class: 'slots', role: 'group', 'aria-label': g[0] });
       items.forEach(function (sl) {
-        box.appendChild(h('button', { class: 'slot', type: 'button', 'aria-pressed': String(state.time === sl.time), onclick: function () { state.time = sl.time; state.pick = sl.pick || (sl.staff && sl.staff[0]) || ''; render(); setTimeout(function () { var el = document.getElementById('f-name'); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 50); } }, sl.time));
+        box.appendChild(h('button', { class: 'slot', type: 'button', 'aria-pressed': String(state.time === sl.time), onclick: function () { state.time = sl.time; state.pick = sl.pick || (sl.staff && sl.staff[0]) || ''; render(); reveal(4); } }, sl.time));
       });
       wrap.appendChild(h('p', { class: 'slot-group sg-' + gi, text: g[0] }));
       wrap.appendChild(box);
@@ -554,6 +574,7 @@
     root.appendChild(detailsStep());
     if (!autoScroll) window.scrollTo(0, scrollY);
     updateTicket();
+    fitStep();
   }
   var tkPrev = {};
   function updateTicket() {
