@@ -707,3 +707,12 @@ main:has(> .section.narrow:only-child), main:has(> .section.narrow:last-child:fi
   #book > .book-side { order: 2; }
   #book > :not(h2):not(.section-lead):not(.booking):not(.book-side) { order: 3; }
 }
+
+/* --- „Лично посрещане“: голямото 01 запълва празното място --- */
+@media (min-width: 961px) {
+  .why-card:nth-child(1) .why-n { position: static; align-self: flex-end; margin: auto 0; font-size: clamp(8rem, 13vw, 13rem); line-height: .8; opacity: .3; }
+  .why-card:nth-child(1) h3 { margin-top: 0; }
+}
+/* --- CTA лентата и футърът в ширината на съдържанието --- */
+.cta-band { max-width: calc(var(--wrap) - 2 * var(--pad)) !important; }
+.ft > * { max-width: calc(var(--wrap) - 2 * var(--pad)); }
