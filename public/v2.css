@@ -694,3 +694,16 @@ main:has(> .section.narrow:only-child), main:has(> .section.narrow:last-child:fi
 .wl-box .hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 @media (max-width: 600px) { .wl-grid { grid-template-columns: 1fr; } }
 .wl-f input { min-height: 48px; border: 1px solid rgba(36, 22, 25, .14); border-radius: 12px; background: #faf5ef; padding: 0 14px; font: inherit; color: inherit; box-sizing: border-box; }
+
+/* герой на телефон: една колона и розовият фон като дъга отдолу, зад снимката */
+@media (max-width: 960px) {
+  .hero-x .hero-grid { grid-template-columns: 1fr; }
+  .hero-x::before { top: auto !important; left: 0 !important; right: 0 !important; bottom: 0 !important; width: auto; height: 42%; border-radius: 50% 50% 0 0 / 120px 120px 0 0; }
+}
+/* телефон: първо стъпките, билетът (обобщението) след тях */
+@media (max-width: 960px) {
+  #book { display: flex; flex-direction: column; }
+  #book > .booking { order: 1; }
+  #book > .book-side { order: 2; }
+  #book > :not(h2):not(.section-lead):not(.booking):not(.book-side) { order: 3; }
+}
