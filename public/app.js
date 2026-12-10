@@ -184,7 +184,10 @@
   }
   var autoScroll = false;
   /* плъзга екрана, така че стъпка n да се вижда между хедъра и долната лента */
-  function reveal(n, part) { reveal.last = { n: n, part: part, until: Date.now() + 1500 }; setTimeout(fitStep, 80); }
+  function reveal(n, part) {
+    /* на компютър стъпките са една до друга и се виждат – местим екрана само към формата (стъпка 4) */
+    if (window.innerWidth > 960 && n !== 4) return;
+    reveal.last = { n: n, part: part, until: Date.now() + 1500 }; setTimeout(fitStep, 80); }
   /* извиква се и след всеки render() малко след избора – стъпката може да порасне, когато дойдат данните */
   function fitStep() {
     var L = reveal.last; if (!L || Date.now() > L.until) return;
@@ -405,7 +408,7 @@
     var locked = !state.serviceIds.length;
     return h('div', { class: 'step' + (locked ? ' locked' : state.time ? ' done' : '') }, stepTitle(3, TXT.s3),
       locked ? h('p', { class: 'hint', text: TXT.pickService }) :
-        h('div', null, h('div', { class: 'cal-wrap' }, calendar(), h('div', { 'aria-live': 'polite' }, slotsPanel())), waitBox()));
+        h('div', null, h('div', { class: 'cal-wrap' }, calendar(), h('div', { 'aria-live': 'polite', class: 'slots-pane' }, slotsPanel())), waitBox()));
   }
 
   /* списък за изчакване: няма удобен ден → оставете данни, ще ви пишем при освободено място */
@@ -565,14 +568,18 @@
   }
 
   function render() {
-    var scrollY = window.scrollY;
+    /* задържаме височината, докато прерисуваме – иначе страницата за миг се свива и екранът подскача */
+    root.style.minHeight = root.offsetHeight + 'px';
+    var oldPane = root.querySelector('.slots-pane'), paneH = oldPane ? oldPane.offsetHeight : 0;
     root.textContent = '';
-    if (state.done) { root.appendChild(doneView()); return; }
+    if (state.done) { root.appendChild(doneView()); root.style.minHeight = ''; return; }
     root.appendChild(serviceStep());
     root.appendChild(staffStep());
     root.appendChild(dateStep());
     root.appendChild(detailsStep());
-    if (!autoScroll) window.scrollTo(0, scrollY);
+    /* докато се зареждат часовете, панелът пази досегашната си височина – нищо под него не подскача */
+    var pane = root.querySelector('.slots-pane'); if (pane && state.slots === null && paneH) pane.style.minHeight = paneH + 'px';
+    root.style.minHeight = '';
     updateTicket();
     fitStep();
   }
@@ -680,10 +687,19 @@
       en.forEach(function (e) {
         if (!e.isIntersecting) return;
         links.forEach(function (a) { a.removeAttribute('aria-current'); });
+        /* секция без точка в менюто (напр. записването) – нищо не е подчертано */
+        if (!map[e.target.id]) { if (ind) ind.classList.remove('on'); return; }
         map[e.target.id].setAttribute('aria-current', 'true');
         moveInd(map[e.target.id]);
       });
     }, { rootMargin: '-45% 0px -50% 0px' });
+    if (map.about && !map.why) map.why = map.about; /* „Защо Beauty Bar“ е част от „За нас“ */
+    [].forEach.call(document.querySelectorAll('main > section[id], body > section[id]'), function (el) { io.observe(el); });
     Object.keys(map).forEach(function (id) { io.observe(document.getElementById(id)); });
+    /* най-горе (в героя) нито една секция не е активна – махаме подчертаването */
+    var firstTop = function () { return Math.min.apply(null, Object.keys(map).map(function (id) { return document.getElementById(id).getBoundingClientRect().top; })); };
+    window.addEventListener('scroll', function () {
+      if (firstTop() > window.innerHeight * 0.45) { links.forEach(function (a) { a.removeAttribute('aria-current'); }); if (ind) ind.classList.remove('on'); }
+    }, { passive: true });
   })();
 })();
